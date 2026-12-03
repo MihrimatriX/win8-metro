@@ -74,7 +74,7 @@ export interface Achievement {
 }
 
 export interface Social {
-  id: "github" | "linkedin" | "mail" | "x" | "blog" | "cv";
+  id: "github" | "linkedin" | "mail" | "x" | "blog" | "cv" | "web";
   label: string;
   handle: string;
   url: string;
@@ -82,7 +82,10 @@ export interface Social {
 }
 
 export interface Profile {
+  /** Account name: shown on the lock screen, Start and in the shell. */
   name: string;
+  /** Full name from the CV, shown on the Profile page. */
+  fullName?: string;
   onlineId: string;
   title: L;
   location: L;
@@ -92,7 +95,8 @@ export interface Profile {
   /** Progress to the next level, 0..100. */
   levelProgress: number;
   experience: { company: string; role: L; period: string; summary: L }[];
-  skills: { name: string; value: number }[];
+  /** `value` (0..100) draws a bar; leave it out to list the skill without one. */
+  skills: { name: string; value?: number }[];
   education: { school: string; degree: L; period: string }[];
   languages: { name: L; level: L }[];
   cvUrl?: string;

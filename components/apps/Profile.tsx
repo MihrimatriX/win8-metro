@@ -39,9 +39,11 @@ export function ProfileApp() {
           {profile.skills.map((s) => (
             <li key={s.name}>
               <span>{s.name}</span>
-              <span className="bar">
-                <i style={{ width: `${s.value}%` }} />
-              </span>
+              {s.value !== undefined && (
+                <span className="bar">
+                  <i style={{ width: `${s.value}%` }} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -136,7 +138,7 @@ export function ProfileApp() {
         <div className="profile-hero">
           <Avatar user="owner" size={180} />
           <div className="profile-hero-text">
-            <h2>{profile.name}</h2>
+            <h2>{profile.fullName ?? profile.name}</h2>
             <p className="lead">{pick(lang, profile.title)}</p>
             <p className="dim">
               {pick(lang, profile.location)} · {profile.level} {t("profile.years")}
@@ -144,9 +146,11 @@ export function ProfileApp() {
             {profile.sample && <span className="sample-badge">{t("sample")}</span>}
             <p>{pick(lang, profile.about)}</p>
             <div className="p-actions">
-              <button className="btn primary" onClick={() => link(profile.cvUrl)}>
-                <Icon name="cv" size={16} /> {t("profile.cv")}
-              </button>
+              {profile.cvUrl && (
+                <button className="btn primary" onClick={() => link(profile.cvUrl)}>
+                  <Icon name="cv" size={16} /> {t("profile.cv")}
+                </button>
+              )}
               <button className="btn" onClick={() => (mail ? openApp("mail", "compose") : undefined)}>
                 <Icon name="mail" size={16} /> {t("profile.contact")}
               </button>

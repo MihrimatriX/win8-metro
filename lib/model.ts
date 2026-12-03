@@ -541,7 +541,7 @@ export const TIER_COLOR: Record<Tier, string> = {
 
 export const socialIcon = (id: string): IconName =>
   (
-    ({ github: "github", linkedin: "linkedin", mail: "mail", x: "x", blog: "blog", cv: "cv" }) as Record<
+    ({ github: "github", linkedin: "linkedin", mail: "mail", x: "x", blog: "blog", cv: "cv", web: "ie" }) as Record<
       string,
       IconName
     >
@@ -556,5 +556,6 @@ export const socialColor = (id: string) =>
       x: "#333333",
       blog: "#a20025",
       cv: "#d24726",
+      web: "#1ba1e2",
     }) as Record<string, string>
   )[id] ?? "#555";
