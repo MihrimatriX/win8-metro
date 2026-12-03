@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useOS } from "@/lib/os";
 import { dayName, pick } from "@/lib/i18n";
-import type { L, Lang } from "@/lib/types";
+import type { L } from "@/lib/types";
 import {
   locateMe,
   searchPlaces,
@@ -11,24 +11,14 @@ import {
   useSavedPlaces,
   useWeather,
   useWeatherPlace,
+  placeName,
+  skyName,
   type Place,
-  type Sky,
 } from "@/lib/live";
 import { Hub, type Section } from "../AppHost";
 import { Icon } from "../Icons";
 import { WeatherGlyph, skyColors } from "./WeatherGlyph";
 import "./live.css";
-
-const SKY: Record<Sky, L> = {
-  clear: { tr: "Açık", en: "Clear" },
-  partly: { tr: "Parçalı bulutlu", en: "Partly cloudy" },
-  cloudy: { tr: "Bulutlu", en: "Cloudy" },
-  fog: { tr: "Sisli", en: "Fog" },
-  drizzle: { tr: "Çisenti", en: "Drizzle" },
-  rain: { tr: "Yağmurlu", en: "Rain" },
-  snow: { tr: "Karlı", en: "Snow" },
-  storm: { tr: "Gök gürültülü fırtına", en: "Thunderstorm" },
-};
 
 const S = {
   feels: { tr: "Hissedilen", en: "Feels like" },
@@ -55,8 +45,6 @@ const S = {
   source: { tr: "Veriler: Open-Meteo", en: "Data: Open-Meteo" },
 } satisfies Record<string, L>;
 
-export const skyName = (lang: Lang, sky: Sky) => pick(lang, SKY[sky]);
-export const placeName = (lang: Lang, p: Place) => (p.mine ? pick(lang, S.mine) : p.name);
 const deg = (n: number) => `${Math.round(n)}°`;
 const hhmm = (iso: string) => iso.slice(11, 16);
 const clock = (at: number) => new Date(at).toTimeString().slice(0, 5);

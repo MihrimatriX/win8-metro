@@ -34,11 +34,11 @@ export const inbox: Message[] = [
   {
     id: "cv",
     from: "AFU",
-    subject: { tr: "Özgeçmişim ekte", en: "My CV is attached" },
+    subject: { tr: "Özgeçmişim Profil'de", en: "My CV is in Profile" },
     preview: { tr: "Deneyim, yetenekler ve eğitim tek sayfada…", en: "Experience, skills and education on one page…" },
     body: {
-      tr: "Özgeçmişimin tamamı Profil uygulamasında. Deneyimlerimi, yeteneklerimi ve eğitimimi orada bulabilirsin; PDF'i de oradan indirebilirsin.\n\nBir pozisyon için yazıyorsan doğrudan yanıtla, en kısa sürede dönerim.",
-      en: "My full CV lives in the Profile app. You'll find my experience, skills and education there, and you can download the PDF too.\n\nIf you're writing about a role, just reply and I'll get back to you soon.",
+      tr: "Özgeçmişimin tamamı Profil uygulamasında. Deneyimlerimi, yeteneklerimi ve eğitimimi orada bulabilirsin.\n\nBir pozisyon için yazıyorsan doğrudan yanıtla, en kısa sürede dönerim.",
+      en: "My full CV lives in the Profile app. You'll find my experience, skills and education there.\n\nIf you're writing about a role, just reply and I'll get back to you soon.",
     },
     date: "2026-09-30",
     unread: true,

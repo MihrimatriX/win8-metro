@@ -5,6 +5,7 @@
  * Responses are cached in localStorage so the Start screen doesn't hit the network on every visit.
  */
 import { useCallback, useEffect, useState } from "react";
+import type { L, Lang } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -265,6 +266,20 @@ export function skyOf(code: number): Sky {
   return "cloudy";
 }
 
+const SKY: Record<Sky, L> = {
+  clear: { tr: "Açık", en: "Clear" },
+  partly: { tr: "Parçalı bulutlu", en: "Partly cloudy" },
+  cloudy: { tr: "Bulutlu", en: "Cloudy" },
+  fog: { tr: "Sisli", en: "Fog" },
+  drizzle: { tr: "Çisenti", en: "Drizzle" },
+  rain: { tr: "Yağmurlu", en: "Rain" },
+  snow: { tr: "Karlı", en: "Snow" },
+  storm: { tr: "Gök gürültülü fırtına", en: "Thunderstorm" },
+};
+
+export const skyName = (lang: Lang, sky: Sky) => SKY[sky][lang];
+export const placeName = (lang: Lang, p: Place) => (p.mine ? (lang === "tr" ? "Konumum" : "My location") : p.name);
+
 // ---------------------------------------------------------------- News (public/news.json)
 
 export type NewsItem = {
@@ -281,6 +296,55 @@ export type NewsFeed = {
   items: NewsItem[];
 };
 
+export function ago(lang: Lang, iso: string | null) {
+  if (!iso) return "";
+  const min = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+  if (min < 60) return lang === "tr" ? `${min} dk önce` : `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return lang === "tr" ? `${h} sa önce` : `${h} h ago`;
+  const d = Math.round(h / 24);
+  return lang === "tr" ? `${d} gün önce` : `${d} d ago`;
+}
+
 export function useNews() {
   return useLive<NewsFeed>("w8.live.news", 15 * 60_000, () => getJSON(`${BASE}/news.json`));
+}
+
+// ---------------------------------------------------------------- Exchange rates (Frankfurter, ECB data)
+
+export const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "JPY"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+/** Daily TRY price of each currency for the last ~3 months, oldest first. */
+export type Rates = { days: { date: string; tl: Record<Currency, number> }[] };
+
+async function loadRates(): Promise<Rates> {
+  const start = new Date(Date.now() - 92 * 86_400_000).toISOString().slice(0, 10);
+  const r = await getJSON<{ rates: Record<string, Record<string, number>> }>(
+    `https://api.frankfurter.app/${start}..?base=EUR&symbols=TRY,${CURRENCIES.filter((c) => c !== "EUR").join(",")}`,
+  );
+  const days = Object.entries(r.rates)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, x]) => ({
+      date,
+      // EUR-based rates → how many lira one unit of each currency buys.
+      tl: Object.fromEntries(CURRENCIES.map((c) => [c, c === "EUR" ? x.TRY : x.TRY / x[c]])) as Record<
+        Currency,
+        number
+      >,
+    }));
+  if (!days.length) throw new Error("no rates");
+  return { days };
+}
+
+export function useRates() {
+  return useLive<Rates>("w8.live.rates", 60 * 60_000, loadRates);
+}
+
+/** Latest TRY price and the change from the previous business day, in percent. */
+export function lastRate(r: Rates, c: Currency) {
+  const d = r.days;
+  const now = d[d.length - 1].tl[c];
+  const prev = d.length > 1 ? d[d.length - 2].tl[c] : now;
+  return { value: now, change: ((now - prev) / prev) * 100, date: d[d.length - 1].date };
 }

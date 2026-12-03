@@ -2,8 +2,8 @@
 /** News: the Win8.1 Bing News panorama, fed by public/news.json (built hourly from RSS by scripts/fetch-news.mjs). */
 import { useOS, useOpenLink } from "@/lib/os";
 import { pick } from "@/lib/i18n";
-import type { L, Lang, Motif } from "@/lib/types";
-import { useNews, type NewsItem } from "@/lib/live";
+import type { L, Motif } from "@/lib/types";
+import { ago, useNews, type NewsItem } from "@/lib/live";
 import { CoverArt } from "../CoverArt";
 import { Hub, type Section } from "../AppHost";
 import "./live.css";
@@ -50,16 +50,6 @@ function Art({ item, color, animated }: { item: NewsItem; color: string; animate
       />
     </>
   );
-}
-
-export function ago(lang: Lang, iso: string | null) {
-  if (!iso) return "";
-  const min = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  if (min < 60) return lang === "tr" ? `${min} dk önce` : `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return lang === "tr" ? `${h} sa önce` : `${h} h ago`;
-  const d = Math.round(h / 24);
-  return lang === "tr" ? `${d} gün önce` : `${d} d ago`;
 }
 
 export function NewsApp() {
