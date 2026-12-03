@@ -20,6 +20,7 @@ import { CoverArt } from "./CoverArt";
 import { Icon } from "./Icons";
 import { ShellIcon } from "./icons/ShellIcons";
 import { Wallpaper } from "./desktop/Wallpaper";
+import { FinanceTile, NewsTile, WeatherTile } from "./LiveTiles";
 
 export type TileMeta = { title: string; color: string; icon: IconName; view?: View; url?: string; app?: AppId };
 
@@ -88,6 +89,12 @@ function Peek({ faces, index }: { faces: ReactNode[]; index: number }) {
   );
 }
 
+/** Peek strip that runs its own cycle, for live tiles whose face count is only known once their data arrives. */
+function LivePeek({ faces, on, seed }: { faces: ReactNode[]; on: boolean; seed: string }) {
+  const i = useCycle(faces.length, on, seed);
+  return <Peek faces={faces} index={i % Math.max(1, faces.length)} />;
+}
+
 /** 3D flip between faces around the horizontal axis. */
 function Flip({ faces, index }: { faces: ReactNode[]; index: number }) {
   return (
@@ -144,6 +151,21 @@ export function TileFace({ tileKey, size, live }: { tileKey: string; size: TileS
       return <ReaderFace size={size} live={live} />;
     case "photos":
       return <PhotosFace size={size} live={live} />;
+    case "weather":
+      return <WeatherTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="weather" />} />;
+    case "news":
+      return <NewsTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="news" />} />;
+    case "sports":
+      return (
+        <NewsTile
+          size={size}
+          live={live}
+          section="sports"
+          peek={(f) => <LivePeek faces={f} on={live} seed="sports" />}
+        />
+      );
+    case "finance":
+      return <FinanceTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="finance" />} />;
     default:
       return <IconFace icon={app(ref.id).icon} size={size} />;
   }

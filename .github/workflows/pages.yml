@@ -1,4 +1,5 @@
-# main'e her push'ta statik export'u derleyip GitHub Pages'e yayınlar: https://mihrimatrix.github.io/win8-metro/
+# main'e her push'ta ve saatte bir statik export'u derleyip GitHub Pages'e yayınlar: https://mihrimatrix.github.io/win8-metro/
+# Saatlik çalışma Haberler akışını (scripts/fetch-news.mjs → public/news.json) tazeler.
 # Bir kez: Settings → Pages → Source: "GitHub Actions".
 name: Pages
 
@@ -6,6 +7,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
 
 permissions:
   contents: read

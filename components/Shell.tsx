@@ -9,6 +9,7 @@ import { StartScreen } from "./Start";
 import { AppHost, AppsView } from "./AppHost";
 import { Charms, Toasts } from "./Charms";
 import { Phone } from "./Phone";
+import { AlarmWatcher } from "./metro/Alarms";
 
 export default function App() {
   return (
@@ -61,6 +62,7 @@ function Root() {
       {phase === "login" && <Login />}
       {phase === "welcome" && <Welcome />}
       {phase === "os" && (phone ? <Phone /> : <Desktop />)}
+      {phase === "os" && <AlarmWatcher />}
       {phase === "power" && <PowerScreen />}
     </div>
   );

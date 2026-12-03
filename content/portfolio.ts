@@ -7,65 +7,68 @@ import type { Achievement, MediaItem, Profile, Project, Social } from "@/lib/typ
 
 export const profile: Profile = {
   name: "AFU",
+  fullName: "Ahmet Faruk Uzunkaya",
   onlineId: "MihrimatriX",
-  title: { tr: "Full-Stack Geliştirici", en: "Full-Stack Developer" },
+  title: { tr: "Bilgisayar Mühendisi / Yazılım Geliştirici", en: "Computer Engineer / Software Developer" },
   location: { tr: "İstanbul, Türkiye", en: "Istanbul, Türkiye" },
   about: {
-    tr: "Web'de insanların 'vay' dediği deneyimler kuruyorum. Arayüz, hareket ve performansı aynı masada düşünmeyi seviyorum; bir fikri tasarımdan canlıya kadar tek başıma götürebilirim.",
-    en: "I build web experiences that make people say 'wow'. I like thinking about interface, motion and performance at the same table, and I can take an idea from design to production on my own.",
+    tr: "1997'de İstanbul'da doğdum, yazılım serüvenime Kocaeli Üniversitesi Bilgisayar Mühendisliği'nde başladım. Java, C++ ve JavaScript ile güçlü bir temel edindim; bilgisayar grafikleri her zaman özel ilgi alanım oldu. Profesyonel olarak React ve .NET ekosisteminde güçlüyüm; grafik tasarım, 3D modelleme ve oyun geliştirme gibi yaratıcı uğraşlarım da var. Bugün kendimi Full-Stack Developer olarak tanımlıyorum; odak noktam mikroservis mimarisi ve modern web teknolojileri.",
+    en: "I was born in Istanbul in 1997 and started my software journey in Computer Engineering at Kocaeli University. I built a solid foundation in Java, C++ and JavaScript, and computer graphics has always been a special interest. Professionally I am strongest in the React and .NET ecosystems, and I also enjoy graphic design, 3D modelling and game development. Today I describe myself as a full-stack developer, focused on microservice architecture and modern web technologies.",
   },
-  level: 6,
-  levelProgress: 64,
+  // Years since the first professional role (Fizy, 2020).
+  level: 4,
+  levelProgress: 60,
   experience: [
     {
-      company: "Nova Studio",
-      role: { tr: "Kıdemli Frontend Geliştirici", en: "Senior Frontend Developer" },
-      period: "2024 —",
-      summary: {
-        tr: "Tasarım sistemi ve 3D ürün yapılandırıcısı. Sayfa yükünü %40 azalttım.",
-        en: "Design system and a 3D product configurator. Cut page weight by 40%.",
-      },
-    },
-    {
-      company: "Kuzey Yazılım",
-      role: { tr: "Full-Stack Geliştirici", en: "Full-Stack Developer" },
+      company: "INTERTECH",
+      role: { tr: "Mikro Önyüz Mimari Altyapı", en: "Micro-Frontend Architecture & Infrastructure" },
       period: "2021 — 2024",
       summary: {
-        tr: "Gerçek zamanlı panel ve ödeme altyapısı; 12 kişilik ekipte teknik öncülük.",
-        en: "Real-time dashboards and payments; tech lead in a team of 12.",
+        tr: "Kurum içi dönüşümde mikro-önyüz mimarisini kuran ekipteydim. SingleSPA tabanlı eski React projelerini Next.js'e taşıdık; süreçleri hızlandıran özel npm paketleri geliştirdim; Surface-Plus'a geçen ekipler için go.dev'den esinlenen Tutorial-Plus projesini hayata geçirdik.",
+        en: "Part of the team that built the micro-frontend architecture behind an internal transformation. We migrated legacy SingleSPA-based React projects to Next.js, I built custom npm packages to speed up common work, and we shipped Tutorial-Plus, a go.dev-inspired guide for teams moving to Surface-Plus.",
       },
     },
     {
-      company: "Serbest",
-      role: { tr: "Web Geliştirici", en: "Web Developer" },
-      period: "2019 — 2021",
+      company: "Trendyol",
+      role: { tr: "Frontend Bootcamp", en: "Frontend Bootcamp" },
+      period: "2021",
       summary: {
-        tr: "Ajanslar ve markalar için 30'dan fazla site ve kampanya sayfası.",
-        en: "30+ sites and campaign pages for agencies and brands.",
+        tr: "Yeterlilik sınavı ve mülakatlarla girilen üç aylık program. React ve React Native ile arayüzler geliştirdim; mikro-frontend mimarileri, CI/CD ve Cypress & Jest ile test otomasyonu üzerine çalıştım.",
+        en: "A three-month programme entered through qualification exams and interviews. Built UIs with React and React Native, and worked on micro-frontend architectures, CI/CD and test automation with Cypress and Jest.",
+      },
+    },
+    {
+      company: "Fizy, LifeCell Dijital Servisler",
+      role: { tr: "Yazılım Geliştirme (Stajyer)", en: "Software Development Intern" },
+      period: "2020",
+      summary: {
+        tr: "Müzik öneri sistemleri için algoritma ve veritabanı yapıları üzerinde çalıştım, çok dinlenen şarkılar için cache mekanizmaları geliştirdim, monitoring ve load balancing süreçlerinde aktif rol aldım.",
+        en: "Worked on algorithms and database structures for music recommendations, built caching for the most-played songs, and took an active part in monitoring and load balancing for high traffic.",
       },
     },
   ],
   skills: [
-    { name: "TypeScript", value: 92 },
-    { name: "React / Next.js", value: 90 },
-    { name: "Three.js / WebGL", value: 78 },
-    { name: "Node.js", value: 82 },
-    { name: "UI / Motion", value: 86 },
-    { name: "PostgreSQL", value: 70 },
+    { name: "C# / Java" },
+    { name: ".NET Core / Web API" },
+    { name: "JavaScript / TypeScript" },
+    { name: "React / Next.js" },
+    { name: "MsSQL / PostgreSQL" },
+    { name: "Docker / Linux" },
+    { name: "Firebase / MongoDB" },
   ],
   education: [
     {
-      school: "Yıldız Teknik Üniversitesi",
+      school: "Kocaeli Üniversitesi",
       degree: { tr: "Bilgisayar Mühendisliği", en: "Computer Engineering" },
-      period: "2015 — 2019",
+      period: "2016 — 2022",
+    },
+    {
+      school: "Elginkan Vakfı",
+      degree: { tr: "Java, C# Eğitim Programı", en: "Java and C# Training Programme" },
+      period: "2019",
     },
   ],
-  languages: [
-    { name: { tr: "Türkçe", en: "Turkish" }, level: { tr: "Ana dil", en: "Native" } },
-    { name: { tr: "İngilizce", en: "English" }, level: { tr: "İleri", en: "Fluent" } },
-  ],
-  cvUrl: "#",
-  sample: true,
+  languages: [{ name: { tr: "Türkçe", en: "Turkish" }, level: { tr: "Ana dil", en: "Native" } }],
 };
 
 export const projects: Project[] = [
@@ -605,8 +608,11 @@ export const achievements: Achievement[] = [
 
 export const socials: Social[] = [
   { id: "github", label: "GitHub", handle: "MihrimatriX", url: "https://github.com/MihrimatriX" },
-  { id: "linkedin", label: "LinkedIn", handle: "in/afu", url: "#", sample: true },
-  { id: "mail", label: "E-posta", handle: "merhaba@afu.dev", url: "mailto:merhaba@afu.dev", sample: true },
-  { id: "x", label: "X", handle: "@afu", url: "#", sample: true },
-  { id: "blog", label: "Blog", handle: "afu.dev", url: "#", sample: true },
+  {
+    id: "mail",
+    label: "E-posta",
+    handle: "iletisim@ahmetfuzunkaya.com",
+    url: "mailto:iletisim@ahmetfuzunkaya.com",
+  },
+  { id: "web", label: "Web", handle: "ahmetfuzunkaya.com", url: "https://ahmetfuzunkaya.com" },
 ];

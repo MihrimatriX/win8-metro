@@ -4,3 +4,6 @@ out
 *.tsbuildinfo
 next-env.d.ts
 screenshots
+
+# build sırasında scripts/fetch-news.mjs üretir
+public/news.json

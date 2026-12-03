@@ -24,8 +24,12 @@ Masaüstü ve tablette Windows 8.1, telefonda Windows Phone 8.1 düzeni açılı
   Internet Explorer 11 (sekmeler, yerel .html dosyaları), Komut İstemi (`dir`, `cd`, `copy`, `tasklist`… sanal dosya sisteminde),
   Görev Yöneticisi, Denetim Masası (Kişiselleştirme ve Bölge ayarları gerçek tercihlere bağlı), Mayın Tarlası, Not Defteri,
   Hesap Makinesi, Çalıştır ve Windows Hakkında.
-- Metro tarafında Kamera ve portfolyo uygulamaları çalışıyor; Hava Durumu, Haritalar, Haberler, Spor, Finans, Seyahat, Video,
-  Alarmlar, SkyDrive ve Ses Kaydedici kayıtlı ve açılıyor ama şimdilik içleri boş.
+- Metro uygulamaları (hepsi anahtarsız, tarayıcıdan):
+  **Hava Durumu** (Open-Meteo; saatlik ve 7 günlük tahmin, şehir arama, konumum), **Haberler** ve **Spor** (RSS akışları, aşağıya bak),
+  **Finans** (Frankfurter / ECB kurları, 3 aylık grafik, çevirici), **Haritalar** (OpenStreetMap karoları, arama, konumum),
+  **Seyahat** (Türkiye'den sekiz yer; Haritalar ve Hava Durumu'na bağlı), **Alarmlar** (alarm, zamanlayıcı, kronometre),
+  **Ses Kaydedici**, **Video** (Kamera kayıtları ve yerel dosyalar), **SkyDrive** (sanal dosya sistemi) ve Kamera.
+- Canlı kutucuklar: Hava Durumu, Haberler, Spor ve Finans kutucukları uygulamalarla aynı önbellekten (`lib/live.ts`, localStorage) beslenir.
 
 Derin bağlantı: `?boot=1&open=notepad` açılışı, kilit ve oturum açmayı atlayıp doğrudan bir uygulamayı açar.
 
@@ -91,6 +95,11 @@ npm start          # Docker imajını kurar ve http://localhost:3200 adresinde �
 npm run lint       # ESLint + Prettier kontrolü (npm run format düzeltir)
 npm run preview    # preview/index.html: kurulum gerektirmeyen tek dosyalık sürüm
 ```
+
+Haberler: `npm run build` önce `scripts/fetch-news.mjs`'i çalıştırır; BBC Türkçe, NTV, Webrazzi, NTV Spor ve AA Spor RSS'lerini
+`public/news.json`'a yazar (kaynaklar betiğin başında). Bir kaynak yanıt vermezse atlanır, build hiçbir zaman bu yüzden düşmez.
+GitHub Pages iş akışı saatte bir yeniden build ettiği için akış en fazla bir saat gecikir; Docker imajı ise yalnızca yeniden build edilince tazelenir.
+Not: GitHub, 60 gün commit görmeyen depolarda zamanlanmış iş akışlarını durdurur; Actions sekmesinden yeniden açılabilir.
 
 Nasıl çalışır: uygulamanın sunucu tarafı yok (dosya sistemi, ayarlar, başarılar tarayıcının localStorage'ında),
 bu yüzden `next build` her şeyi `out/` klasörüne düz HTML/JS/CSS olarak yazar (`output: "export"`).
