@@ -8,10 +8,19 @@ import { fileURLToPath } from "node:url";
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "news.json");
 const PER_SOURCE = 12;
 
+// section: "news" → Haberler uygulaması, "sports" → Spor uygulaması.
 export const SOURCES = [
-  { id: "bbc", name: "BBC Türkçe", url: "https://feeds.bbci.co.uk/turkce/rss.xml", color: "#bb1919" },
-  { id: "ntv", name: "NTV", url: "https://www.ntv.com.tr/gundem.rss", color: "#00539f" },
-  { id: "webrazzi", name: "Webrazzi", url: "https://webrazzi.com/feed", color: "#e5322d" },
+  { id: "bbc", name: "BBC Türkçe", url: "https://feeds.bbci.co.uk/turkce/rss.xml", color: "#bb1919", section: "news" },
+  { id: "ntv", name: "NTV", url: "https://www.ntv.com.tr/gundem.rss", color: "#00539f", section: "news" },
+  { id: "webrazzi", name: "Webrazzi", url: "https://webrazzi.com/feed", color: "#e5322d", section: "news" },
+  { id: "ntvspor", name: "NTV Spor", url: "https://www.ntv.com.tr/sporskor.rss", color: "#008a00", section: "sports" },
+  {
+    id: "aaspor",
+    name: "AA Spor",
+    url: "https://www.aa.com.tr/tr/rss/default?cat=spor",
+    color: "#1f4e9a",
+    section: "sports",
+  },
 ];
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -89,7 +98,7 @@ async function main() {
     if (kept) return console.warn("news: hiçbir kaynak yanıt vermedi, önceki news.json korunuyor");
   }
   items.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-  const sources = SOURCES.map(({ id, name, color }) => ({ id, name, color }));
+  const sources = SOURCES.map(({ id, name, color, section }) => ({ id, name, color, section }));
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), sources, items }));
 }

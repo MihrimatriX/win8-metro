@@ -292,7 +292,7 @@ export type NewsItem = {
 };
 export type NewsFeed = {
   updated: string;
-  sources: { id: string; name: string; color: string }[];
+  sources: { id: string; name: string; color: string; section?: "news" | "sports" }[];
   items: NewsItem[];
 };
 
@@ -306,8 +306,14 @@ export function ago(lang: Lang, iso: string | null) {
   return lang === "tr" ? `${d} gün önce` : `${d} d ago`;
 }
 
-export function useNews() {
-  return useLive<NewsFeed>("w8.live.news", 15 * 60_000, () => getJSON(`${BASE}/news.json`));
+/** The feed, narrowed to one section: the News app shows "news", the Sports app "sports". */
+export function useNews(section: "news" | "sports" = "news") {
+  const live = useLive<NewsFeed>("w8.live.news", 15 * 60_000, () => getJSON(`${BASE}/news.json`));
+  const feed = live.data;
+  if (!feed) return live;
+  const sources = feed.sources.filter((s) => (s.section ?? "news") === section);
+  const ids = new Set(sources.map((s) => s.id));
+  return { ...live, data: { ...feed, sources, items: feed.items.filter((i) => ids.has(i.source)) } };
 }
 
 // ---------------------------------------------------------------- Exchange rates (Frankfurter, ECB data)

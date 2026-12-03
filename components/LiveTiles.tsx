@@ -20,7 +20,7 @@ import { WeatherGlyph } from "./metro/WeatherGlyph";
 import type { ReactNode } from "react";
 import "./metro/live.css";
 
-const iconFace = (icon: "weather" | "news" | "finance", size: TileSize) => (
+const iconFace = (icon: "weather" | "news" | "sports" | "finance", size: TileSize) => (
   <div className="tile-icon">
     <Icon name={icon} size={size === "small" ? 30 : size === "medium" ? 52 : 60} strokeWidth={1.4} />
   </div>
@@ -80,22 +80,29 @@ export function NewsTile({
   size,
   live,
   peek,
+  section = "news",
 }: {
   size: TileSize;
   live: boolean;
   peek: (faces: ReactNode[]) => ReactNode;
+  section?: "news" | "sports";
 }) {
   const { lang } = useOS();
-  const { data } = useNews();
+  const { data } = useNews(section);
   const items = data?.items.slice(0, 6) ?? [];
-  if (!items.length || !live || size === "small") return iconFace("news", size);
+  if (!items.length || !live || size === "small") return iconFace(section, size);
   const color = (id: string) => data!.sources.find((s) => s.id === id)?.color ?? "#ac193d";
   return (
     <>
       {peek(
         items.map((it) => (
           <div className="tile-fill" key={it.link}>
-            <CoverArt className="tile-art" seed={it.link} motif="city" palette={["#111", color(it.source), "#fff"]} />
+            <CoverArt
+              className="tile-art"
+              seed={it.link}
+              motif={section === "sports" ? "grid" : "city"}
+              palette={["#111", color(it.source), "#fff"]}
+            />
             {it.image && (
               // eslint-disable-next-line @next/next/no-img-element -- remote feed image, static export
               <img

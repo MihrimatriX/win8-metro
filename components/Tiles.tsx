@@ -155,6 +155,15 @@ export function TileFace({ tileKey, size, live }: { tileKey: string; size: TileS
       return <WeatherTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="weather" />} />;
     case "news":
       return <NewsTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="news" />} />;
+    case "sports":
+      return (
+        <NewsTile
+          size={size}
+          live={live}
+          section="sports"
+          peek={(f) => <LivePeek faces={f} on={live} seed="sports" />}
+        />
+      );
     case "finance":
       return <FinanceTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="finance" />} />;
     default:

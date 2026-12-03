@@ -168,10 +168,11 @@ function TitleBar({
   );
 }
 
-export function BackButton() {
+/** The round Metro back button. `onClick` overrides it for in-app navigation (a folder up, a player back to its list). */
+export function BackButton({ onClick }: { onClick?: () => void } = {}) {
   const { back, t } = useOS();
   return (
-    <button className="circle-btn back-btn" onClick={back} aria-label={t("back")} title={t("back")} data-nav>
+    <button className="circle-btn back-btn" onClick={onClick ?? back} aria-label={t("back")} title={t("back")} data-nav>
       <Icon name="back" size={20} />
     </button>
   );
