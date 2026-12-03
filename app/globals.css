@@ -4832,6 +4832,8 @@ html[data-phone-theme="light"] .phone {
   inset: auto;
   min-height: 52vh;
   display: block;
+  /* Buttons (news/store heroes) shrink to fit even as blocks; their children are absolute, so that is 0px. */
+  width: 100%;
 }
 [data-layout="phone"] .store-hero-text,
 [data-layout="phone"] .news-hero-text,
