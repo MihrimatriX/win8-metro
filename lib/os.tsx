@@ -21,7 +21,7 @@ import type { L, Lang } from "./types";
 import { projects } from "@/content/portfolio";
 
 export type Phase = "off" | "boot" | "lock" | "login" | "welcome" | "os" | "power";
-export type User = "owner" | "guest" | "recruiter";
+export type User = "owner" | "guest";
 export type View = { kind: "start" } | { kind: "apps" } | { kind: "app"; app: AppId; param?: string };
 export type Charm = null | "bar" | "search" | "share" | "devices" | "settings" | "personalize" | "power";
 export type Toast = {
@@ -264,7 +264,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     (u: User) => {
       setUser(u);
       sound.login();
-      setStack(u === "recruiter" ? [{ kind: "start" }, { kind: "app", app: "profile" }] : [{ kind: "start" }]);
+      setStack([{ kind: "start" }]);
       setPhase("welcome");
     },
     [setPhase],

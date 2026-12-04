@@ -26,7 +26,7 @@ export const TRACKS: Track[] = [
   {
     id: "aurora",
     title: "Kuzey Işığı",
-    artist: "AFU & Web Audio",
+    artist: "Web Audio",
     bpm: 72,
     seconds: 214,
     palette: ["#05121f", "#0f5a7a", "#5eead4"],
@@ -34,7 +34,7 @@ export const TRACKS: Track[] = [
   {
     id: "harbor",
     title: "Liman",
-    artist: "AFU & Web Audio",
+    artist: "Web Audio",
     bpm: 96,
     seconds: 187,
     palette: ["#140a1f", "#6d28d9", "#f0abfc"],
@@ -42,7 +42,7 @@ export const TRACKS: Track[] = [
   {
     id: "night-train",
     title: "Gece Treni",
-    artist: "AFU & Web Audio",
+    artist: "Web Audio",
     bpm: 112,
     seconds: 241,
     palette: ["#1a0b05", "#b45309", "#fcd34d"],

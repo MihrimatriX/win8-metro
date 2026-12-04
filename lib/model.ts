@@ -1,11 +1,10 @@
 /** Static definitions: apps, default Start layout, colors and visitor achievements. */
 import type { Key } from "./i18n";
 import type { L, Tier } from "./types";
-import { projects, socials } from "@/content/portfolio";
+import { projects } from "@/content/portfolio";
 
 export type MetroAppId =
   | "projects"
-  | "profile"
   | "mail"
   | "reader"
   | "photos"
@@ -42,7 +41,6 @@ export type AppId = MetroAppId | DesktopAppId;
 
 export type IconName =
   | "projects"
-  | "profile"
   | "mail"
   | "reader"
   | "photos"
@@ -245,7 +243,6 @@ const d = (
 export const APPS: AppDef[] = [
   m("mail", "app.mail", "#00a0b1", "mail"),
   m("calendar", "app.calendar", "#5133ab", "calendar"),
-  m("profile", "app.profile", "#d24726", "profile"),
   m("photos", "app.photos", "#008299", "photos"),
   m("projects", "app.projects", "#00a300", "projects"),
   m("weather", "app.weather", "#1ba1e2", "weather"),
@@ -300,16 +297,15 @@ export function appByExe(name: string): AppDef | undefined {
 export type TileSize = "small" | "medium" | "wide" | "large";
 export const SPAN: Record<TileSize, [number, number]> = { small: [1, 1], medium: [2, 2], wide: [4, 2], large: [4, 4] };
 
-export type TileRef = { kind: "app"; id: AppId } | { kind: "project"; id: string } | { kind: "social"; id: string };
+export type TileRef = { kind: "app"; id: AppId } | { kind: "project"; id: string };
 export type TileState = { key: string; size: TileSize; live: boolean; pinned: boolean; group: GroupId };
-export type GroupId = "main" | "info" | "projects" | "tools" | "links";
+export type GroupId = "main" | "info" | "projects" | "tools";
 /** Start groups. The first two are unnamed, like a fresh Windows 8.1 Start screen. */
 export const GROUPS: { id: GroupId; title: Key }[] = [
   { id: "main", title: "group.main" },
   { id: "info", title: "group.info" },
   { id: "projects", title: "group.projects" },
   { id: "tools", title: "group.tools" },
-  { id: "links", title: "group.links" },
 ];
 
 export function parseKey(key: string): TileRef {
@@ -320,23 +316,12 @@ export function parseKey(key: string): TileRef {
 /** Which sizes each tile supports (apps with rich live content allow large; desktop programs only small and medium). */
 export function sizesFor(key: string): TileSize[] {
   const ref = parseKey(key);
-  if (ref.kind === "social") return ["small", "medium"];
   if (ref.kind === "project") return ["small", "medium", "wide", "large"];
   if (isDesktopApp(ref.id)) return ["small", "medium"];
   if (
-    [
-      "profile",
-      "photos",
-      "reader",
-      "desktop",
-      "music",
-      "projects",
-      "news",
-      "weather",
-      "travel",
-      "calendar",
-      "mail",
-    ].includes(ref.id)
+    ["photos", "reader", "desktop", "music", "projects", "news", "weather", "travel", "calendar", "mail"].includes(
+      ref.id,
+    )
   )
     return ["small", "medium", "wide", "large"];
   if (["ie", "settings", "camera", "alarms", "soundrec"].includes(ref.id)) return ["small", "medium"];
@@ -356,7 +341,6 @@ export function defaultTiles(): TileState[] {
     // A Windows 8.1 Start screen, column by column (tiles flow top to bottom, then to the next column).
     t("app:mail", "wide", "main"),
     t("app:calendar", "medium", "main"),
-    t("app:profile", "medium", "main"),
     t("app:ie", "medium", "main"),
     t("app:projects", "medium", "main"),
     t("app:weather", "wide", "main"),
@@ -388,7 +372,6 @@ export function defaultTiles(): TileState[] {
     t("app:soundrec", "small", "tools"),
     t("app:minesweeper", "medium", "tools"),
     t("app:wordpad", "medium", "tools"),
-    ...socials.map((s) => t(`social:${s.id}`, s.id === "github" ? "medium" : "small", "links")),
   ];
 }
 
@@ -538,24 +521,3 @@ export const TIER_COLOR: Record<Tier, string> = {
   gold: "#f4c542",
   platinum: "#9fd8ff",
 };
-
-export const socialIcon = (id: string): IconName =>
-  (
-    ({ github: "github", linkedin: "linkedin", mail: "mail", x: "x", blog: "blog", cv: "cv", web: "ie" }) as Record<
-      string,
-      IconName
-    >
-  )[id] ?? "link";
-
-export const socialColor = (id: string) =>
-  (
-    ({
-      github: "#24292f",
-      linkedin: "#0a66c2",
-      mail: "#0072c6",
-      x: "#333333",
-      blog: "#a20025",
-      cv: "#d24726",
-      web: "#1ba1e2",
-    }) as Record<string, string>
-  )[id] ?? "#555";

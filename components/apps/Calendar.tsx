@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useOS, type View } from "@/lib/os";
 import { dayName, formatDate, monthName, pick } from "@/lib/i18n";
 import { app } from "@/lib/model";
-import { achievements, media, profile } from "@/content/portfolio";
+import { achievements, media } from "@/content/portfolio";
 import { Icon } from "../Icons";
 import { BackButton } from "../AppHost";
 
@@ -58,14 +58,6 @@ export function CalendarApp() {
           <small>{e.label}</small>
           <strong>{e.title}</strong>
         </button>
-      ))}
-      {profile.experience.map((e) => (
-        <div key={e.company} className="agenda-item static" style={{ borderColor: app("profile").color }}>
-          <small>{e.period}</small>
-          <strong>
-            {pick(lang, e.role)} · {e.company}
-          </strong>
-        </div>
       ))}
     </div>
   );

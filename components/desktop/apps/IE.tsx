@@ -10,7 +10,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useOS } from "@/lib/os";
 import { fs, useFS, basename, join, normalize, HOME, type FNode } from "@/lib/fs";
 import { wm } from "@/lib/wm";
-import { profile, projects, socials } from "@/content/portfolio";
+import { projects } from "@/content/portfolio";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { CoverArt } from "../../CoverArt";
 import { ShellIcon } from "../../icons/ShellIcons";
 import { MenuBar, ContextMenu, useWindow, useWinKeys, type MenuItem } from "../ui";
@@ -57,7 +58,7 @@ function fileHtml(n: FNode): string | null {
 function pageOf(url: string, lang: Lang): Page {
   const tr = lang === "tr";
   const error = { kind: "error", title: tr ? "Bu sayfa görüntülenemiyor" : "This page can't be displayed" } as const;
-  if (url === HOME_URL) return { kind: "home", title: `${profile.name} - ${tr ? "Ana Sayfa" : "Home"}` };
+  if (url === HOME_URL) return { kind: "home", title: `${SITE_NAME} - ${tr ? "Ana Sayfa" : "Home"}` };
   if (url === NEW_TAB) return { kind: "tabs", title: tr ? "Yeni sekme" : "New tab" };
   if (url === "about:blank") return { kind: "blank", title: tr ? "Boş Sayfa" : "Blank Page" };
   if (/^[a-z]:\\/i.test(url)) {
@@ -451,7 +452,7 @@ export default function IEApp() {
 
 // ---------- pages ----------
 
-/** The home page: an MSN-style start page made of the portfolio. */
+/** The home page: an MSN-style start page made of the projects. */
 function HomePage({ lang, go }: { lang: Lang; go: (u: string) => void }) {
   const tr = lang === "tr";
   const [q, setQ] = useState("");
@@ -460,8 +461,8 @@ function HomePage({ lang, go }: { lang: Lang; go: (u: string) => void }) {
   return (
     <div className="ie-home">
       <header className="ie-home-top">
-        <span className="ie-home-brand">{profile.name}</span>
-        <span className="ie-home-sub">{profile.title[lang]}</span>
+        <span className="ie-home-brand">{tr ? "Ana Sayfa" : "Home"}</span>
+        <span className="ie-home-sub">Windows 8.1</span>
         <form
           className="ie-home-search"
           onSubmit={(e) => {
@@ -498,30 +499,15 @@ function HomePage({ lang, go }: { lang: Lang; go: (u: string) => void }) {
           </div>
         </section>
         <aside className="ie-home-side">
-          <h2>{tr ? "Hakkımda" : "About me"}</h2>
-          <p className="ie-home-who">
-            <b>{profile.title[lang]}</b>
-            {profile.location[lang]}
+          <h2>{tr ? "Bu site hakkında" : "About this site"}</h2>
+          <p>
+            {tr
+              ? SITE_DESCRIPTION
+              : "Windows 8.1 in the browser: the Start screen, live tiles, the charms bar, a windowed desktop and working apps."}
           </p>
-          <p>{profile.about[lang]}</p>
-          <h2>{tr ? "Deneyim" : "Experience"}</h2>
-          {profile.experience.map((x) => (
-            <p key={x.company} className="ie-home-exp">
-              <b>{x.role[lang]}</b>
-              {x.company} · {x.period}
-            </p>
-          ))}
-          <h2>{tr ? "Bağlantılar" : "Links"}</h2>
-          {socials
-            .filter((s) => real(s.url))
-            .map((s) => (
-              <button key={s.id} className="ie-link" onClick={() => go(s.url)}>
-                {s.label} · {s.handle}
-              </button>
-            ))}
         </aside>
       </div>
-      <footer className="ie-home-foot">© 2026 {profile.name}</footer>
+      <footer className="ie-home-foot">© 2026 {SITE_NAME}</footer>
     </div>
   );
 }
@@ -533,7 +519,6 @@ function TabsPage({ lang, go, favs }: { lang: Lang; go: (u: string) => void; fav
     ...favs
       .filter((n) => n.kind === "url" && real(n.target))
       .map((n) => ({ name: n.name.slice(0, -4), url: n.target! })),
-    ...socials.filter((s) => real(s.url)).map((s) => ({ name: s.label, url: s.url })),
     ...projects.flatMap((p) => [p.links.demo, p.links.repo].filter(real).map((u) => ({ name: p.title, url: u! }))),
   ].slice(0, 10);
   const colors = ["#2672ec", "#00a300", "#dc572e", "#7200ac", "#008299", "#ac193d", "#d39d09", "#4617b4"];

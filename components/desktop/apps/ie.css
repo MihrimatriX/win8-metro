@@ -345,11 +345,6 @@
   line-height: 1.45;
   color: #333;
 }
-.ie-home-who,
-.ie-home-exp {
-  display: flex;
-  flex-direction: column;
-}
 .ie-home-side .ie-link {
   display: block;
   margin-bottom: 6px;

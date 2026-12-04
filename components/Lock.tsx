@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useOS, useTick, type User } from "@/lib/os";
 import { longDate, time } from "@/lib/i18n";
 import { COLORS } from "@/lib/model";
-import { media, profile, projects } from "@/content/portfolio";
+import { media, owner, projects } from "@/content/portfolio";
 import { CoverArt } from "./CoverArt";
 import { Icon } from "./Icons";
 import { Ring } from "./Shell";
@@ -124,12 +124,11 @@ export function LockScreen() {
   );
 }
 
-/** Generated avatar: initials over a soft gradient in the accent color. */
+/** The default Windows 8 account picture: a silhouette over a soft gradient in the accent color. */
 export function Avatar({ user, size = 190 }: { user: User; size?: number }) {
-  const label = user === "owner" ? profile.name.slice(0, 3) : user === "guest" ? "" : "HR";
   return (
     <div className={`avatar avatar-${user}`} style={{ width: size, height: size, fontSize: size * 0.3 }}>
-      {user === "guest" ? <Icon name="user" size={size * 0.55} strokeWidth={1.2} /> : label}
+      <Icon name="user" size={size * 0.55} strokeWidth={1.2} />
     </div>
   );
 }
@@ -148,9 +147,8 @@ export function Login() {
   }, [list, chosen]);
 
   const users: { id: User; name: string; note: string }[] = [
-    { id: "owner", name: profile.name, note: t("login.owner") },
+    { id: "owner", name: owner.name, note: t("login.owner") },
     { id: "guest", name: t("login.guest"), note: t("login.guestNote") },
-    { id: "recruiter", name: t("login.recruiter"), note: t("login.recruiterNote") },
   ];
   const u = users.find((x) => x.id === chosen)!;
 

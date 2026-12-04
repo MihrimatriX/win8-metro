@@ -1,80 +1,16 @@
 /**
  * Everything the Start screen and its apps show comes from this file.
- * Same shape as ps5-showcase/content/portfolio.ts, so the two can share one set of real data.
  * Entries marked `sample: true` are placeholders: replace them with your own and drop the flag.
  */
-import type { Achievement, MediaItem, Profile, Project, Social } from "@/lib/types";
+import type { Achievement, MediaItem, Project } from "@/lib/types";
 
-export const profile: Profile = {
-  name: "AFU",
-  fullName: "Ahmet Faruk Uzunkaya",
-  onlineId: "MihrimatriX",
-  title: { tr: "Bilgisayar Mühendisi / Yazılım Geliştirici", en: "Computer Engineer / Software Developer" },
-  location: { tr: "İstanbul, Türkiye", en: "Istanbul, Türkiye" },
-  about: {
-    tr: "1997'de İstanbul'da doğdum, yazılım serüvenime Kocaeli Üniversitesi Bilgisayar Mühendisliği'nde başladım. Java, C++ ve JavaScript ile güçlü bir temel edindim; bilgisayar grafikleri her zaman özel ilgi alanım oldu. Profesyonel olarak React ve .NET ekosisteminde güçlüyüm; grafik tasarım, 3D modelleme ve oyun geliştirme gibi yaratıcı uğraşlarım da var. Bugün kendimi Full-Stack Developer olarak tanımlıyorum; odak noktam mikroservis mimarisi ve modern web teknolojileri.",
-    en: "I was born in Istanbul in 1997 and started my software journey in Computer Engineering at Kocaeli University. I built a solid foundation in Java, C++ and JavaScript, and computer graphics has always been a special interest. Professionally I am strongest in the React and .NET ecosystems, and I also enjoy graphic design, 3D modelling and game development. Today I describe myself as a full-stack developer, focused on microservice architecture and modern web technologies.",
-  },
-  // Years since the first professional role (Fizy, 2020).
-  level: 4,
-  levelProgress: 60,
-  experience: [
-    {
-      company: "INTERTECH",
-      role: { tr: "Mikro Önyüz Mimari Altyapı", en: "Micro-Frontend Architecture & Infrastructure" },
-      period: "2021 — 2024",
-      summary: {
-        tr: "Kurum içi dönüşümde mikro-önyüz mimarisini kuran ekipteydim. SingleSPA tabanlı eski React projelerini Next.js'e taşıdık; süreçleri hızlandıran özel npm paketleri geliştirdim; Surface-Plus'a geçen ekipler için go.dev'den esinlenen Tutorial-Plus projesini hayata geçirdik.",
-        en: "Part of the team that built the micro-frontend architecture behind an internal transformation. We migrated legacy SingleSPA-based React projects to Next.js, I built custom npm packages to speed up common work, and we shipped Tutorial-Plus, a go.dev-inspired guide for teams moving to Surface-Plus.",
-      },
-    },
-    {
-      company: "Trendyol",
-      role: { tr: "Frontend Bootcamp", en: "Frontend Bootcamp" },
-      period: "2021",
-      summary: {
-        tr: "Yeterlilik sınavı ve mülakatlarla girilen üç aylık program. React ve React Native ile arayüzler geliştirdim; mikro-frontend mimarileri, CI/CD ve Cypress & Jest ile test otomasyonu üzerine çalıştım.",
-        en: "A three-month programme entered through qualification exams and interviews. Built UIs with React and React Native, and worked on micro-frontend architectures, CI/CD and test automation with Cypress and Jest.",
-      },
-    },
-    {
-      company: "Fizy, LifeCell Dijital Servisler",
-      role: { tr: "Yazılım Geliştirme (Stajyer)", en: "Software Development Intern" },
-      period: "2020",
-      summary: {
-        tr: "Müzik öneri sistemleri için algoritma ve veritabanı yapıları üzerinde çalıştım, çok dinlenen şarkılar için cache mekanizmaları geliştirdim, monitoring ve load balancing süreçlerinde aktif rol aldım.",
-        en: "Worked on algorithms and database structures for music recommendations, built caching for the most-played songs, and took an active part in monitoring and load balancing for high traffic.",
-      },
-    },
-  ],
-  skills: [
-    { name: "C# / Java" },
-    { name: ".NET Core / Web API" },
-    { name: "JavaScript / TypeScript" },
-    { name: "React / Next.js" },
-    { name: "MsSQL / PostgreSQL" },
-    { name: "Docker / Linux" },
-    { name: "Firebase / MongoDB" },
-  ],
-  education: [
-    {
-      school: "Kocaeli Üniversitesi",
-      degree: { tr: "Bilgisayar Mühendisliği", en: "Computer Engineering" },
-      period: "2016 — 2022",
-    },
-    {
-      school: "Elginkan Vakfı",
-      degree: { tr: "Java, C# Eğitim Programı", en: "Java and C# Training Programme" },
-      period: "2019",
-    },
-  ],
-  languages: [{ name: { tr: "Türkçe", en: "Turkish" }, level: { tr: "Ana dil", en: "Native" } }],
-};
+/** The local account shown on the lock screen, Start and in the shell. Deliberately generic: the site carries no personal data. */
+export const owner = { name: "User" };
 
 export const projects: Project[] = [
   {
     id: "afu-blog",
-    title: "AFU Blog",
+    title: "3D Blog",
     tagline: { tr: "3D açılışlı kişisel blog", en: "A personal blog with a 3D intro" },
     genre: { tr: "Web · Blog", en: "Web · Blog" },
     year: 2026,
@@ -83,8 +19,8 @@ export const projects: Project[] = [
     motif: "orbit",
     logo: { font: "space", caps: true, gradient: ["#ffffff", "#c4b5fd"] },
     description: {
-      tr: "Yazılar, eğitim serileri, portfolyo ve CV'nin tek çatıda buluştuğu iki dilli blog. Açılışta 3D sahne, özel imleç, perde geçişleri ve pürüzsüz kaydırma var; zayıf cihazlarda kendini sadeleştiriyor.",
-      en: "A bilingual blog that brings posts, tutorial series, portfolio and CV together. A 3D intro scene, custom cursor, curtain transitions and smooth scrolling that tone themselves down on weaker devices.",
+      tr: "Yazılar, eğitim serileri ve portfolyonun tek çatıda buluştuğu iki dilli blog. Açılışta 3D sahne, özel imleç, perde geçişleri ve pürüzsüz kaydırma var; zayıf cihazlarda kendini sadeleştiriyor.",
+      en: "A bilingual blog that brings posts, tutorial series and a portfolio together. A 3D intro scene, custom cursor, curtain transitions and smooth scrolling that tone themselves down on weaker devices.",
     },
     features: [
       {
@@ -604,15 +540,4 @@ export const achievements: Achievement[] = [
     detail: { tr: "Mobilde WebGL performansı.", en: "WebGL performance on mobile." },
     sample: true,
   },
-];
-
-export const socials: Social[] = [
-  { id: "github", label: "GitHub", handle: "MihrimatriX", url: "https://github.com/MihrimatriX" },
-  {
-    id: "mail",
-    label: "E-posta",
-    handle: "iletisim@ahmetfuzunkaya.com",
-    url: "mailto:iletisim@ahmetfuzunkaya.com",
-  },
-  { id: "web", label: "Web", handle: "ahmetfuzunkaya.com", url: "https://ahmetfuzunkaya.com" },
 ];

@@ -48,14 +48,6 @@ const P: Record<IconName, React.ReactNode | ((uid: string) => React.ReactNode)> 
       <path d="M8.6 8.5V7a3.4 3.4 0 0 1 6.8 0v1.5" strokeWidth="1.5" />
     </>
   ),
-  profile: (
-    <g strokeWidth="1.5">
-      <circle cx="9.5" cy="8.6" r="3.3" />
-      <path d="M3.4 20.2c0-3.7 2.7-6.4 6.1-6.4s6.1 2.7 6.1 6.4" />
-      <circle cx="16.6" cy="7.6" r="2.6" />
-      <path d="M15.6 12.6c3-.5 5.4 1.8 5.6 5.6" />
-    </g>
-  ),
   mail: (
     <g strokeWidth="1.5">
       <rect x="3" y="6" width="18" height="12.5" />

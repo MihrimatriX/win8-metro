@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useOS, useTick } from "@/lib/os";
 import { COLORS, PATTERNS, defaultTiles } from "@/lib/model";
-import { media, profile, projects } from "@/content/portfolio";
+import { media, owner, projects } from "@/content/portfolio";
 import { CoverArt } from "../CoverArt";
 import { Icon } from "../Icons";
 import { Avatar, lockArt } from "../Lock";
@@ -160,11 +160,9 @@ function Accounts() {
       <div className="pcs-account">
         <Avatar user={user} size={110} />
         <div>
-          <strong>
-            {user === "owner" ? profile.name : user === "guest" ? t("login.guest") : t("login.recruiter")}
-          </strong>
+          <strong>{user === "owner" ? owner.name : t("login.guest")}</strong>
           <small>
-            {t("pc.signedInAs")}: {user === "owner" ? profile.onlineId : user}
+            {t("pc.signedInAs")}: {user === "owner" ? owner.name : user}
           </small>
           <button className="btn" onClick={() => power("signout")}>
             {t("power.signout")}
@@ -253,7 +251,7 @@ function Network() {
       <div className="pcs-net">
         <Icon name="wifi" size={28} />
         <div>
-          <strong>AFU-Ev</strong>
+          <strong>{lang === "tr" ? "Ev ağı" : "Home network"}</strong>
           <small>
             {airplane
               ? lang === "tr"
@@ -378,7 +376,7 @@ function PcInfo() {
   const rows: [string, string][] = [
     [t("pc.edition"), "Windows 8.1 Pro"],
     [t("pc.build"), "6.3.9600"],
-    [lang === "tr" ? "Bilgisayar adı" : "PC name", `${profile.name}-PC`],
+    [lang === "tr" ? "Bilgisayar adı" : "PC name", `${owner.name}-PC`],
     [
       "CPU",
       `${typeof navigator !== "undefined" ? (navigator.hardwareConcurrency ?? "?") : "?"} ${lang === "tr" ? "çekirdek" : "cores"}`,

@@ -1,11 +1,11 @@
 /**
  * A small virtual file system for the desktop: drives, folders and files kept in localStorage.
- * Paths are Windows paths ("C:\Users\AFU\Documents\notes.txt"), matched case-insensitively.
+ * Paths are Windows paths ("C:\Users\User\Documents\notes.txt"), matched case-insensitively.
  * Known folders carry a localized display name, like desktop.ini does on a real Turkish Windows.
  */
 import { useSyncExternalStore } from "react";
 import type { L, Lang, Motif } from "./types";
-import { media, profile, projects } from "@/content/portfolio";
+import { media, owner, projects } from "@/content/portfolio";
 
 export type FileKind =
   "dir" | "drive" | "txt" | "rtf" | "img" | "lnk" | "url" | "exe" | "html" | "audio" | "video" | "other";
@@ -36,8 +36,10 @@ export type FNode = {
   deleted?: number;
 };
 
-const STORE = "afu-metro:v2:fs";
-export const USER = profile.name;
+// v3: the account folder was renamed and personal files removed, so older saved disks are dropped (see ensure()).
+const STORE = "afu-metro:v3:fs";
+const OLD_STORES = ["afu-metro:v2:fs"];
+export const USER = owner.name;
 export const HOME = `C:\\Users\\${USER}`;
 export const RECYCLE = "C:\\$Recycle.Bin";
 
@@ -130,23 +132,8 @@ function seed(lang: Lang): FNode {
   const tr = lang === "tr";
   const year = (y: number) => new Date(`${y}-06-01T12:00:00`).getTime();
   const readme = tr
-    ? `Merhaba!\r\n\r\nBu masaüstü gerçekten çalışıyor: Not Defteri'nde yazdıklarını kaydedebilir, Paint'te resim çizebilir, Dosya Gezgini'nde klasör açıp dosyaları taşıyabilir, Komut İstemi'nde "dir" yazabilirsin. Her şey bu tarayıcıda saklanır.\r\n\r\nBelgeler\\Projeler klasöründe her projem için bir klasör var.\r\n\r\nBaşlangıç ekranına dönmek için sol alttaki Windows düğmesine bas.\r\n\r\n${profile.name}`
-    : `Hi!\r\n\r\nThis desktop really works: save what you type in Notepad, draw in Paint, create folders and move files in File Explorer, type "dir" in the Command Prompt. Everything is kept in this browser.\r\n\r\nDocuments\\Projects has a folder for each of my projects.\r\n\r\nPress the Windows button at the bottom left to get back to Start.\r\n\r\n${profile.name}`;
-  const cv = [
-    `${profile.name} · ${profile.title[lang]}`,
-    profile.location[lang],
-    "",
-    profile.about[lang],
-    "",
-    `== ${tr ? "Deneyim" : "Experience"} ==`,
-    ...profile.experience.map((e) => `${e.period}  ${e.role[lang]}, ${e.company}\r\n    ${e.summary[lang]}`),
-    "",
-    `== ${tr ? "Yetenekler" : "Skills"} ==`,
-    profile.skills.map((s) => s.name).join(", "),
-    "",
-    `== ${tr ? "Eğitim" : "Education"} ==`,
-    ...profile.education.map((e) => `${e.period}  ${e.degree[lang]}, ${e.school}`),
-  ].join("\r\n");
+    ? `Merhaba!\r\n\r\nBu masaüstü gerçekten çalışıyor: Not Defteri'nde yazdıklarını kaydedebilir, Paint'te resim çizebilir, Dosya Gezgini'nde klasör açıp dosyaları taşıyabilir, Komut İstemi'nde "dir" yazabilirsin. Her şey bu tarayıcıda saklanır.\r\n\r\nBelgeler\\Projeler klasöründe her proje için bir klasör var.\r\n\r\nBaşlangıç ekranına dönmek için sol alttaki Windows düğmesine bas.`
+    : `Hi!\r\n\r\nThis desktop really works: save what you type in Notepad, draw in Paint, create folders and move files in File Explorer, type "dir" in the Command Prompt. Everything is kept in this browser.\r\n\r\nDocuments\\Projects has a folder for each project.\r\n\r\nPress the Windows button at the bottom left to get back to Start.`;
 
   const projectDirs = projects.map((p) =>
     dir(
@@ -214,19 +201,13 @@ function seed(lang: Lang): FNode {
             dir(
               USER,
               [
-                dir(
-                  "Desktop",
-                  [
-                    file(tr ? "Beni oku.txt" : "Read me.txt", { text: readme, modified: now() }),
-                    file("CV.txt", { text: cv }),
-                  ],
-                  { display: { tr: "Masaüstü", en: "Desktop" } },
-                ),
+                dir("Desktop", [file(tr ? "Beni oku.txt" : "Read me.txt", { text: readme, modified: now() })], {
+                  display: { tr: "Masaüstü", en: "Desktop" },
+                }),
                 dir(
                   "Documents",
                   [
                     dir(tr ? "Projeler" : "Projects", projectDirs),
-                    file("CV.txt", { text: cv }),
                     file(tr ? "Yapılacaklar.txt" : "To do.txt", {
                       text: tr
                         ? "- Windows 8 klonunu bitir\r\n- Paint'te bir şey çiz\r\n- Mayın Tarlası'nda rekor kır"
@@ -367,6 +348,7 @@ function ensure(): FNode {
   if (root) return root;
   if (typeof window !== "undefined") {
     try {
+      for (const k of OLD_STORES) window.localStorage.removeItem(k);
       const raw = window.localStorage.getItem(STORE);
       if (raw) root = JSON.parse(raw) as FNode;
     } catch {

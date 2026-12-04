@@ -16,7 +16,7 @@ import {
 } from "@/lib/model";
 import { taskbarPins } from "./desktop/Taskbar";
 import { sound } from "@/lib/sound";
-import { profile } from "@/content/portfolio";
+import { owner } from "@/content/portfolio";
 import { Icon } from "./Icons";
 import { Avatar, Pattern } from "./Lock";
 import { TileFace, useTileMeta, type TileMeta } from "./Tiles";
@@ -401,7 +401,7 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
 
   let idx = 0;
   const style = { "--tu": `${grid.u}px`, "--tg": `${grid.g}px`, "--rows": grid.rows } as React.CSSProperties;
-  const userName = user === "owner" ? profile.name : user === "guest" ? t("login.guest") : t("login.recruiter");
+  const userName = user === "owner" ? owner.name : t("login.guest");
 
   return (
     <div

@@ -32,7 +32,7 @@ export function GET() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 72, fontWeight: 300 }}>Başlangıç</div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 32 }}>
-          AFU
+          User
           <div style={{ width: 52, height: 52, background: "#5b3bd1" }} />
         </div>
       </div>

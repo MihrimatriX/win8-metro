@@ -5,7 +5,7 @@ import { useOS, useTick } from "@/lib/os";
 import { longDate, time } from "@/lib/i18n";
 import { APPS, GROUPS, app, sizesFor, type AppId, type TileSize } from "@/lib/model";
 import { sound } from "@/lib/sound";
-import { projects, socials } from "@/content/portfolio";
+import { projects } from "@/content/portfolio";
 import { Icon } from "./Icons";
 import { Tile, useLauncher } from "./Start";
 import { useTileMeta } from "./Tiles";
@@ -198,7 +198,6 @@ function PhoneAppList({ onSearch }: { onSearch: () => void }) {
   const keys = [
     ...APPS.filter((a) => a.phone !== false).map((a) => `app:${a.id}`),
     ...projects.map((p) => `project:${p.id}`),
-    ...socials.map((s) => `social:${s.id}`),
   ];
   const items = keys.map((k) => ({ k, m: meta(k) })).sort((a, b) => a.m.title.localeCompare(b.m.title, lang));
   const groups = useMemo(() => {
