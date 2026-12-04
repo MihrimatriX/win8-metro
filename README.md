@@ -1,6 +1,6 @@
 # Windows 8.1 · tarayıcıda
 
-Tarayıcıda çalışan bir Windows 8.1 klonu ve aynı zamanda AFU'nun portfolyosu. Next.js + TypeScript, iki dilli (TR/EN).
+Tarayıcıda çalışan bir Windows 8.1 klonu. Next.js + TypeScript, iki dilli (TR/EN).
 Masaüstü ve tablette Windows 8.1, telefonda Windows Phone 8.1 düzeni açılır.
 
 ![Başlangıç ekranı](docs/screenshots/start.png)
@@ -16,7 +16,7 @@ Masaüstü ve tablette Windows 8.1, telefonda Windows Phone 8.1 düzeni açılı
 - **Gerçek masaüstü:** Windows 8 pencere çerçevesi (ortalanmış başlık, küçült / büyüt / kırmızı kapat), Aero Snap, kenarlardan boyutlandırma,
   görev çubuğu (Başlat düğmesi, sabitlenmiş ve çalışan programlar, önizleme, saat/takvim, ses, dil, İşlem Merkezi, Ağlar paneli, Masaüstünü göster),
   Win+X menüsü, masaüstü simgeleri (sürükle-bırak, seçim dikdörtgeni, yeniden adlandırma, Geri Dönüşüm Kutusu), sağ tık menüleri, Özellikler penceresi.
-- **Sanal dosya sistemi** (`lib/fs.ts`): `C:\Users\AFU\Belgeler`, Resimler, Müzik… localStorage'da kalıcı; Aç / Farklı Kaydet iletişim kutuları, pano (kes/kopyala/yapıştır).
+- **Sanal dosya sistemi** (`lib/fs.ts`): `C:\Users\User\Belgeler`, Resimler, Müzik… localStorage'da kalıcı; Aç / Farklı Kaydet iletişim kutuları, pano (kes/kopyala/yapıştır).
 - **Pencere yöneticisi** (`lib/wm.ts`): odak, z-sırası, modal iletişim kutuları, "değişiklikleri kaydet?" kapatma koruması. Pencereler Başlangıç'a gidip gelince kaybolmaz.
 - **Windows 8 görünümü:** Windows logosu, Segoe UI Symbol tarzında yeniden çizilmiş Metro glifleri, Selawik yazı tipi (Segoe UI yoksa), Windows 8.1 varsayılan Başlangıç düzeni,
   çalışan kutucuk sürükleme, grup adlandırma, masaüstü arka planını Başlangıç'ta gösterme, kategoriye göre Uygulamalar görünümü, dosya ve program arayan Ara charm'ı.
@@ -38,20 +38,19 @@ Derin bağlantı: `?boot=1&open=notepad` açılışı, kilit ve oturum açmayı 
 
 ## Bölümler ve karşılıkları
 
-| Windows'ta             | Portfolyoda                                                                                                                |
+| Windows'ta             | Bu sitede                                                                                                                  |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Kilit ekranı           | Saat, tarih, bildirim sayıları; yukarı sürükleyerek açılır. Resmi Fotoğraflar'dan ya da ayarlardan seçilir                 |
-| Oturum açma            | AFU, Misafir ve İşe alım (doğrudan Profil'e gider) hesapları; dil (TUR/ENG) ve güç düğmesi                                 |
+| Oturum açma            | Genel bir kullanıcı hesabı ve Misafir; dil (TUR/ENG) ve güç düğmesi                                                        |
 | İlk açılış ("Merhaba") | Renk değiştiren kurulum ekranı ve köşeleri anlatan kısa tanıtım                                                            |
-| Başlangıç ekranı       | Gruplar halinde canlı kutucuklar: Ben, Projeler, Okuma köşesi, Bağlantılar                                                 |
+| Başlangıç ekranı       | Gruplar halinde canlı kutucuklar: uygulamalar, bilgi, projeler, masaüstü programları                                       |
 | Projeler (Mağaza)      | Tüm projeler; her proje kendi mağaza sayfasında: genel bakış, ekran görüntüleri, özellikler, ayrıntılar, kilometre taşları |
-| Profil (Kişiler)       | Özgeçmiş: deneyim, yetenekler, eğitim, diller, sertifikalar, bağlantılar                                                   |
-| Posta                  | Ziyaretçiye yazılmış tanıtım iletileri; "Yeni" ile AFU'ya e-posta yazılır                                                  |
+| Posta                  | Siteyi tanıtan iletiler; "Yeni" ziyaretçinin kendi e-posta uygulamasını açar                                               |
 | Okuyucu (Haberler)     | Blog yazıları, eğitimler ve konuşmalar                                                                                     |
 | Fotoğraflar            | Tüm proje ve yazı görselleri, slayt gösterisi, kilit ekranı yapma                                                          |
 | Müzik                  | Tarayıcıda anlık sentezlenen üç parça ve canlı spektrum                                                                    |
 | Başarılar              | Sertifikalar ve ödüller + ziyaretçinin gezerken kazandığı başarılar                                                        |
-| Takvim                 | Yazılar ve sertifikalar ay görünümünde, deneyim zaman çizelgesinde                                                         |
+| Takvim                 | Yazılar ve sertifikalar ay görünümünde ve zaman çizelgesinde                                                               |
 | Masaüstü               | Görev çubuğu, sürüklenebilir pencereler: Dosya Gezgini (her proje bir klasör), Not Defteri, resim görüntüleyici            |
 | Charm çubuğu           | Ara, Paylaş, Başlangıç, Cihazlar, Ayarlar (kişiselleştir, ses, animasyon, dil, güç)                                        |
 | Bilgisayar ayarları    | Kilit ekranı resmi, renkler, desen, hesap, dil, erişim kolaylığı, başarıları sıfırlama, bilgisayar bilgisi                 |
@@ -76,8 +75,7 @@ Telefonda: alttaki gezinme çubuğu (geri, Başlangıç, ara), sola kaydırınca
 
 ## İçeriği değiştirmek
 
-- `content/portfolio.ts`: profil (CV), projeler, yazılar, sertifikalar, bağlantılar. `ps5-showcase/content/portfolio.ts` ile aynı yapıda;
-  gerçek bilgiler birine girildiğinde diğerine kopyalanabilir.
+- `content/portfolio.ts`: hesap adı, projeler, yazılar ve sertifikalar. Site bilerek kişisel bilgi (özgeçmiş, iletişim, sosyal bağlantılar) içermez.
 - `content/mailbox.ts`: Posta uygulamasındaki tanıtım iletileri.
 - `lib/model.ts`: Başlangıç ekranının varsayılan kutucuk düzeni, renkler ve ziyaretçi başarıları.
 

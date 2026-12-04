@@ -1,9 +1,9 @@
 "use client";
-/** Achievements: a games-hub style profile card, visitor achievements and AFU's certificates and awards. */
+/** Achievements: a games-hub style profile card, visitor achievements and sample certificates and awards. */
 import { useOS, useOpenLink } from "@/lib/os";
 import { formatDate, pick } from "@/lib/i18n";
 import { TIER_COLOR, VISITOR_ACHIEVEMENTS } from "@/lib/model";
-import { achievements, profile, projects } from "@/content/portfolio";
+import { achievements, owner, projects } from "@/content/portfolio";
 import { Icon } from "../Icons";
 import { Avatar } from "../Lock";
 import { Hub } from "../AppHost";
@@ -21,7 +21,7 @@ export function AchievementsApp() {
     <div className="gamercard">
       <Avatar user={user} size={150} />
       <div>
-        <h2>{user === "owner" ? profile.onlineId : user === "guest" ? t("login.guest") : t("login.recruiter")}</h2>
+        <h2>{user === "owner" ? owner.name : t("login.guest")}</h2>
         <p className="gamerscore">
           <span className="g">G</span> {score} / {total}
         </p>

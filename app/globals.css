@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AFU · Metro — a Windows 8.1 / Windows Phone 8.1 style portfolio.
+   Metro: a Windows 8.1 / Windows Phone 8.1 style showcase.
    Plain CSS. Colors come from --start-bg / --accent (set at runtime), apps set --app.
    ========================================================================== */
 
@@ -410,11 +410,6 @@ textarea {
 }
 .avatar-guest {
   background: #7a7a7a;
-}
-.avatar-recruiter {
-  background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), transparent 55%),
-    linear-gradient(135deg, #d24726, #7a2410);
 }
 .login-users {
   position: absolute;
@@ -1103,56 +1098,6 @@ textarea {
 }
 .flip-face.was {
   transform: rotateX(-90deg);
-}
-.tile-social {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 4px;
-  padding-bottom: 10px;
-}
-.size-small .tile-social {
-  padding: 0;
-}
-.tile-handle {
-  font-size: 12px;
-  opacity: 0.8;
-}
-.mosaic {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  gap: 0;
-}
-.mosaic-medium {
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-}
-.mosaic-wide {
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-}
-.mosaic-large {
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-}
-.mosaic-cell {
-  position: relative;
-  overflow: hidden;
-  animation: fade-in 0.8s ease;
-}
-.mosaic-cell svg {
-  width: 100%;
-  height: 100%;
-}
-.mosaic-me {
-  display: grid;
-  place-items: center;
-  background: var(--c);
-  font-size: 22px;
-  font-weight: 300;
 }
 .tile-cal {
   position: absolute;
@@ -2787,137 +2732,6 @@ textarea {
   font-size: 16px;
 }
 
-/* ----- Profile ----- */
-.app-profile {
-  --bg: #fff;
-}
-.profile-hero {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--app) 30%, transparent), transparent 60%),
-    linear-gradient(160deg, #2d1309, #120705);
-  color: #fff;
-  display: flex;
-  align-items: flex-end;
-  padding: 0 40px 56px 120px;
-  gap: 32px;
-}
-.profile-hero-text {
-  max-width: 560px;
-}
-.profile-hero-text h2 {
-  margin: 0;
-  font-size: 56px;
-  font-weight: 300;
-  line-height: 1;
-}
-.profile-hero-text p {
-  font-size: 15px;
-  line-height: 1.6;
-}
-.profile-hero .btn:not(.primary) {
-  color: #fff;
-}
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 18px;
-  border-left: 2px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.timeline li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.timeline li::before {
-  content: "";
-  position: absolute;
-  left: -25px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  background: var(--app);
-}
-.timeline-period {
-  font-size: 13px;
-  opacity: 0.6;
-}
-.timeline strong {
-  font-size: 18px;
-  font-weight: 600;
-}
-.timeline p {
-  margin: 4px 0 0;
-  font-size: 15px;
-  opacity: 0.8;
-  line-height: 1.5;
-}
-.skills {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.skills li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 15px;
-}
-.edu {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.edu-item,
-.langs > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.edu-item strong,
-.langs strong {
-  font-size: 17px;
-  font-weight: 600;
-}
-.edu small,
-.langs small {
-  opacity: 0.6;
-}
-.langs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.social-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.social-tile {
-  height: 110px;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px;
-  text-align: left;
-}
-.social-tile small {
-  display: block;
-  font-size: 12px;
-  opacity: 0.8;
-}
-
 /* ----- Mail ----- */
 .mail {
   position: absolute;
@@ -3128,8 +2942,13 @@ textarea {
   font-size: 14px;
 }
 .mail-to-chip {
-  background: color-mix(in srgb, var(--app) 18%, #fff);
-  padding: 3px 10px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  font: inherit;
+  padding: 3px 0;
+  background: transparent;
 }
 .mail-subject {
   font-size: 26px;
@@ -4826,7 +4645,6 @@ html[data-phone-theme="light"] .phone {
 [data-layout="phone"] .store-hero,
 [data-layout="phone"] .p-hero,
 [data-layout="phone"] .news-hero,
-[data-layout="phone"] .profile-hero,
 [data-layout="phone"] .gamercard,
 [data-layout="phone"] .music-now {
   position: relative;
@@ -4843,7 +4661,6 @@ html[data-phone-theme="light"] .phone {
   right: 16px;
   bottom: 18px;
 }
-[data-layout="phone"] .profile-hero,
 [data-layout="phone"] .gamercard {
   display: flex;
   flex-direction: column;
@@ -4852,9 +4669,6 @@ html[data-phone-theme="light"] .phone {
   padding: 20px 16px;
   gap: 16px;
   min-height: 0;
-}
-[data-layout="phone"] .profile-hero-text h2 {
-  font-size: 40px;
 }
 [data-layout="phone"] .music-now-inner {
   left: 16px;

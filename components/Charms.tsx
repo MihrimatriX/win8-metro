@@ -9,7 +9,6 @@ import {
   PATTERNS,
   VISITOR_ACHIEVEMENTS,
   app,
-  socialIcon,
   type AppId,
   type IconName,
   type ShellIconName,
@@ -19,7 +18,8 @@ import { AppIcon } from "./icons/AppIcon";
 import { ShellIcon } from "./icons/ShellIcons";
 import { nodeIcon, useOpenPath } from "./desktop/shell";
 import { sound } from "@/lib/sound";
-import { achievements, media, profile, projects, socials } from "@/content/portfolio";
+import { achievements, media, projects } from "@/content/portfolio";
+import { SITE_NAME } from "@/lib/site";
 import { Icon } from "./Icons";
 import { CoverArt } from "./CoverArt";
 
@@ -419,26 +419,6 @@ export function useSearch(q: string, files = false): Hit[] {
           color: app("achievements").color,
           view: { kind: "app", app: "achievements" },
         });
-    for (const e of profile.experience)
-      if (has(e.company, pick(lang, e.role)))
-        hits.push({
-          id: `e:${e.company}`,
-          title: e.company,
-          sub: pick(lang, e.role),
-          icon: "profile",
-          color: app("profile").color,
-          view: { kind: "app", app: "profile" },
-        });
-    for (const so of socials)
-      if (has(so.label, so.handle))
-        hits.push({
-          id: `s:${so.id}`,
-          title: so.label,
-          sub: so.handle,
-          icon: socialIcon(so.id),
-          color: "#333",
-          url: so.url,
-        });
     return hits.slice(0, 24);
     // fs.version keeps file results fresh
   }, [q, t, lang, files, fs.version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -492,13 +472,11 @@ function SearchPane() {
         {!q && (
           <>
             <h3>{t("search.suggest")}</h3>
-            {["Three.js", "React", "Next.js", profile.experience[0]?.company ?? "", "Web Audio"]
-              .filter(Boolean)
-              .map((s) => (
-                <button key={s} className="search-suggest" onClick={() => setQ(s)}>
-                  <Icon name="search" size={14} /> {s}
-                </button>
-              ))}
+            {["Three.js", "React", "Next.js", "Web Audio"].filter(Boolean).map((s) => (
+              <button key={s} className="search-suggest" onClick={() => setQ(s)}>
+                <Icon name="search" size={14} /> {s}
+              </button>
+            ))}
           </>
         )}
         {q && !hits.length && <p className="dim">{t("search.empty")}</p>}
@@ -527,7 +505,7 @@ function SearchPane() {
 }
 
 function SharePane() {
-  const { t, view, toast, lang } = useOS();
+  const { t, view, toast } = useOS();
   const subject =
     view.kind === "app"
       ? view.app === "projects" && view.param
@@ -535,7 +513,7 @@ function SharePane() {
         : t(app(view.app).title)
       : t("start");
   const url = typeof window !== "undefined" ? window.location.href : "";
-  const text = `${profile.name} · ${subject ?? ""}`;
+  const text = `${SITE_NAME} · ${subject ?? ""}`;
   return (
     <Pane title={t("charm.share")} className="pane-dark">
       <p className="pane-sub">{text}</p>
@@ -569,36 +547,12 @@ function SharePane() {
           {t("share.native")}
         </button>
       )}
-      <h3>{lang === "tr" ? "Bağlantılarım" : "My links"}</h3>
-      {socials.map((s) => (
-        <a
-          key={s.id}
-          className="pane-row"
-          href={s.url === "#" ? undefined : s.url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => {
-            if (s.url === "#") {
-              e.preventDefault();
-              toast({ title: t("placeholderLink"), body: s.label, color: "#555", icon: "link" });
-            }
-          }}
-        >
-          <span className="pane-row-icon" style={{ background: "#333" }}>
-            <Icon name={socialIcon(s.id)} size={22} />
-          </span>
-          <span>
-            {s.label}
-            <small>{s.handle}</small>
-          </span>
-        </a>
-      ))}
     </Pane>
   );
 }
 
 function DevicesPane() {
-  const { t, openApp, setCharm } = useOS();
+  const { t, setCharm } = useOS();
   const rows: [IconName, Parameters<typeof t>[0], Parameters<typeof t>[0]][] = [
     ["keyboard", "devices.keyboard", "devices.keyboardNote"],
     ["mouse", "devices.mouse", "devices.mouseNote"],
@@ -622,11 +576,10 @@ function DevicesPane() {
         className="pane-row"
         onClick={() => {
           setCharm(null);
-          openApp("profile");
-          window.setTimeout(() => window.print(), 900);
+          window.setTimeout(() => window.print(), 400);
         }}
       >
-        <span className="pane-row-icon" style={{ background: app("profile").color }}>
+        <span className="pane-row-icon" style={{ background: "var(--accent)" }}>
           <Icon name="print" size={22} />
         </span>
         {t("devices.print")}

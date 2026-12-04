@@ -893,8 +893,8 @@ function ColorPage({ go }: { go: Go }) {
 // Programs and Features
 // =====================================================================================================
 
-/** The portfolio's own apps; everything else ships with Windows. */
-const OWN = new Set(["profile", "projects", "achievements", "reader"]);
+/** The showcase's own apps; everything else ships with Windows. */
+const OWN = new Set(["projects", "achievements", "reader"]);
 /** A stable made-up size per program. */
 const sizeOf = (id: string) => ([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) + 40) * 97_000;
 
@@ -910,7 +910,7 @@ function Programs({ go }: { go: Go }) {
       return {
         id: a.id,
         name: t(a.title),
-        pub: own ? "AFU" : "Microsoft Corporation",
+        pub: own ? "Metro Showcase" : "Microsoft Corporation",
         date: (own ? new Date(2026, 8, 14) : new Date(2013, 9, 18)).toLocaleDateString(loc),
         size: sizeOf(a.id),
         ver: own ? "1.0.0" : "6.3.9600.16384",

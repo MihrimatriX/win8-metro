@@ -214,7 +214,6 @@ const APP_LOAD: Partial<Record<AppId, [number, number]>> = {
 const METRO_EXE: Partial<Record<AppId, string>> = {
   mail: "livecomm.exe",
   calendar: "livecomm.exe",
-  profile: "livecomm.exe",
   settings: "SystemSettings.exe",
   music: "Music.UI.exe",
   video: "Video.UI.exe",

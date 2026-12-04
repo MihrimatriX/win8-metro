@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import { useOS } from "@/lib/os";
-import { profile } from "@/content/portfolio";
+import { owner } from "@/content/portfolio";
 import { WinLogo } from "../../Icons";
 import { Btn, useWindow, useWinKeys } from "../ui";
 import "./winver.css";
@@ -64,7 +64,7 @@ export default function WinverApp() {
           </button>
           {tr ? " çerçevesinde şu kişiye lisanslanmıştır:" : " to:"}
         </p>
-        <p className="wv-owner">{profile.name}</p>
+        <p className="wv-owner">{owner.name}</p>
       </div>
       <div className="wv-btns">
         <Btn primary autoFocus onClick={() => close()}>

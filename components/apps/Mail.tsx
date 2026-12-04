@@ -1,10 +1,9 @@
 "use client";
-/** Mail: the Win8.1 three-pane mail app. The inbox introduces the site; New writes to AFU through the visitor's mail app. */
+/** Mail: the Win8.1 three-pane mail app. The inbox introduces the site; New hands the message to the visitor's own mail app. */
 import { useEffect, useState } from "react";
 import { useOS } from "@/lib/os";
 import { formatDate, pick } from "@/lib/i18n";
-import { socialIcon } from "@/lib/model";
-import { profile, socials } from "@/content/portfolio";
+import { owner } from "@/content/portfolio";
 import { inbox } from "@/content/mailbox";
 import { Icon } from "../Icons";
 import { BackButton } from "../AppHost";
@@ -17,8 +16,7 @@ export function MailApp({ param }: { param?: string }) {
   const [compose, setCompose] = useState(param === "compose");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const address = socials.find((s) => s.id === "mail");
-  const to = address?.url.replace(/^mailto:/, "") ?? "";
+  const [to, setTo] = useState("");
 
   useEffect(() => {
     if (compose) earn("letter");
@@ -30,9 +28,8 @@ export function MailApp({ param }: { param?: string }) {
   };
 
   const send = () => {
-    if (!to) return;
     toast({ title: t("mail.sent"), body: to, color: "#0072c6", icon: "send" });
-    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject || t("mail.subjectDefault"))}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject || t("mail.subjectDefault"))}&body=${encodeURIComponent(body)}`;
     setCompose(false);
   };
 
@@ -64,9 +61,13 @@ export function MailApp({ param }: { param?: string }) {
         <div className="mail-compose-body">
           <label>
             <small>{t("mail.to")}</small>
-            <span className="mail-to-chip">
-              {profile.name} &lt;{to}&gt;
-            </span>
+            <input
+              className="mail-to-chip"
+              type="email"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              aria-label={t("mail.to")}
+            />
           </label>
           <input
             className="mail-subject"
@@ -93,7 +94,7 @@ export function MailApp({ param }: { param?: string }) {
         <div>
           <h1>{t("mail.inbox")}</h1>
           <small>
-            {profile.name} · {unread} {t("mail.unread")}
+            {owner.name} · {unread} {t("mail.unread")}
           </small>
         </div>
         <button className="icon-btn" onClick={() => setCompose(true)} aria-label={t("mail.new")} title={t("mail.new")}>
@@ -175,28 +176,12 @@ export function MailApp({ param }: { param?: string }) {
       <nav className="mail-folders">
         <BackButton />
         <div className="mail-account">
-          <strong>{profile.name}</strong>
-          <span>{to}</span>
+          <strong>{owner.name}</strong>
         </div>
         <button className="mail-folder on">
           <span>{t("mail.inbox")}</span>
           <b>{unread || ""}</b>
         </button>
-        <h3>{t("mail.accounts")}</h3>
-        {socials
-          .filter((s) => s.id !== "mail")
-          .map((s) => (
-            <a
-              key={s.id}
-              className="mail-folder"
-              href={s.url === "#" ? undefined : s.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name={socialIcon(s.id)} size={16} />
-              <span>{s.label}</span>
-            </a>
-          ))}
       </nav>
       {list}
       {reading}

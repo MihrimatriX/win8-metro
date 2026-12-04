@@ -7,8 +7,7 @@ export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: "Ahmet Faruk Uzunkaya", url: "https://github.com/MihrimatriX" }],
-  keywords: ["Windows 8.1", "Metro UI", "Windows 8 web", "React", "Next.js", "portfolyo", "Ahmet Faruk Uzunkaya"],
+  keywords: ["Windows 8.1", "Metro UI", "Windows 8 web", "React", "Next.js"],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -41,7 +40,6 @@ const JSON_LD = JSON.stringify({
   operatingSystem: "Web",
   inLanguage: "tr",
   offers: { "@type": "Offer", price: "0", priceCurrency: "TRY" },
-  author: { "@type": "Person", name: "Ahmet Faruk Uzunkaya", url: "https://github.com/MihrimatriX" },
 });
 
 export const viewport: Viewport = {

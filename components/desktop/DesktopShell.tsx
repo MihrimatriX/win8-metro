@@ -567,7 +567,7 @@ function NetworkPane({ onClose }: { onClose: () => void }) {
                 <rect x="13" y="2" width="3" height="13" />
               </svg>
               <span>
-                AFU-Ev
+                {tr ? "Ev ağı" : "Home network"}
                 <small>
                   {online ? (tr ? "Bağlı" : "Connected") : tr ? "İnternet erişimi yok" : "No Internet access"}
                 </small>

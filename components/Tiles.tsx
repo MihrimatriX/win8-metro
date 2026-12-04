@@ -3,18 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useOS, useTick, type View } from "@/lib/os";
 import { dayName, monthName, pick } from "@/lib/i18n";
-import {
-  VISITOR_ACHIEVEMENTS,
-  app,
-  parseKey,
-  socialColor,
-  socialIcon,
-  type AppId,
-  type IconName,
-  type TileSize,
-} from "@/lib/model";
+import { VISITOR_ACHIEVEMENTS, app, parseKey, type AppId, type IconName, type TileSize } from "@/lib/model";
 import { TRACKS } from "@/lib/sound";
-import { media, profile, projects, socials } from "@/content/portfolio";
+import { media, projects } from "@/content/portfolio";
 import { inbox } from "@/content/mailbox";
 import { CoverArt } from "./CoverArt";
 import { Icon } from "./Icons";
@@ -25,28 +16,19 @@ import { FinanceTile, NewsTile, WeatherTile } from "./LiveTiles";
 export type TileMeta = { title: string; color: string; icon: IconName; view?: View; url?: string; app?: AppId };
 
 export function useTileMeta() {
-  const { t, lang } = useOS();
+  const { t } = useOS();
   return (key: string): TileMeta => {
     const ref = parseKey(key);
     if (ref.kind === "app") {
       const a = app(ref.id);
       return { title: t(a.title), color: a.color, icon: a.icon, view: { kind: "app", app: ref.id }, app: a.id };
     }
-    if (ref.kind === "project") {
-      const p = projects.find((x) => x.id === ref.id)!;
-      return {
-        title: p?.title ?? ref.id,
-        color: p?.palette[1] ?? "#333",
-        icon: "projects",
-        view: { kind: "app", app: "projects", param: ref.id },
-      };
-    }
-    const s = socials.find((x) => x.id === ref.id)!;
+    const p = projects.find((x) => x.id === ref.id);
     return {
-      title: s?.label === "E-posta" && lang === "en" ? "Email" : (s?.label ?? ref.id),
-      color: socialColor(ref.id),
-      icon: socialIcon(ref.id),
-      url: s?.url,
+      title: p?.title ?? ref.id,
+      color: p?.palette[1] ?? "#333",
+      icon: "projects",
+      view: { kind: "app", app: "projects", param: ref.id },
     };
   };
 }
@@ -130,11 +112,8 @@ const ShellFace = ({ id, size }: { id: AppId; size: TileSize }) => {
 export function TileFace({ tileKey, size, live }: { tileKey: string; size: TileSize; live: boolean }) {
   const ref = parseKey(tileKey);
   if (ref.kind === "project") return <ProjectFace id={ref.id} size={size} live={live} />;
-  if (ref.kind === "social") return <SocialFace id={ref.id} size={size} />;
   if (app(ref.id).kind === "desktop" && app(ref.id).icon === "desktop") return <ShellFace id={ref.id} size={size} />;
   switch (ref.id) {
-    case "profile":
-      return <ProfileFace size={size} live={live} />;
     case "mail":
       return <MailFace size={size} live={live} />;
     case "calendar":
@@ -206,53 +185,6 @@ function ProjectFace({ id, size, live }: { id: string; size: TileSize; live: boo
           <strong>{pick(lang, p.tagline)}</strong>
           {size !== "medium" && <p>{pick(lang, p.description)}</p>}
           <span className={`pill pill-${p.status}`}>{t(`status.${p.status}`)}</span>
-        </div>,
-      ]}
-    />
-  );
-}
-
-function SocialFace({ id, size }: { id: string; size: TileSize }) {
-  const s = socials.find((x) => x.id === id);
-  return (
-    <div className="tile-social">
-      <Icon name={socialIcon(id)} size={size === "small" ? 30 : 48} strokeWidth={1.5} />
-      {size === "medium" && s && <span className="tile-handle">{s.handle}</span>}
-    </div>
-  );
-}
-
-function ProfileFace({ size, live }: { size: TileSize; live: boolean }) {
-  const { lang } = useOS();
-  const i = useCycle(3, live && size !== "small", "profile");
-  if (size === "small") return <IconFace icon="profile" size={size} />;
-  const cells = size === "large" ? 9 : size === "wide" ? 8 : 4;
-  const pool = [...projects, ...media];
-  const mosaic = (
-    <div className={`mosaic mosaic-${size}`}>
-      {Array.from({ length: cells }, (_, k) => {
-        const it = pool[(k * 3 + i) % pool.length];
-        return k === 0 ? (
-          <div key={k} className="mosaic-cell mosaic-me">
-            {profile.name}
-          </div>
-        ) : (
-          <div key={k} className="mosaic-cell">
-            <CoverArt seed={it.id} motif={it.motif} palette={it.palette} variant={k % 3} />
-          </div>
-        );
-      })}
-    </div>
-  );
-  return (
-    <Peek
-      index={i === 2 ? 1 : 0}
-      faces={[
-        mosaic,
-        <div className="tile-text" key="b">
-          <strong>{profile.name}</strong>
-          <p>{pick(lang, profile.title)}</p>
-          <p className="dim">{pick(lang, profile.location)}</p>
         </div>,
       ]}
     />

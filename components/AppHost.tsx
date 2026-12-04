@@ -4,13 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useOS, type View } from "@/lib/os";
 import { APPS, GROUPS, app, parseKey, type AppId } from "@/lib/model";
 import { sound } from "@/lib/sound";
-import { projects, socials } from "@/content/portfolio";
+import { projects } from "@/content/portfolio";
 import { Icon } from "./Icons";
 import { Pattern } from "./Lock";
 import { useLauncher } from "./Start";
 import { useTileMeta } from "./Tiles";
 import { ProjectsApp } from "./apps/Projects";
-import { ProfileApp } from "./apps/Profile";
 import { MailApp } from "./apps/Mail";
 import { ReaderApp } from "./apps/Reader";
 import { PhotosApp } from "./apps/Photos";
@@ -34,7 +33,6 @@ import { AppIcon } from "./icons/AppIcon";
 /** Metro (Windows Store) apps. Desktop programs open in windows instead (components/desktop). */
 const APP_COMPONENTS: Partial<Record<AppId, (p: { param?: string }) => ReactNode>> = {
   projects: ProjectsApp,
-  profile: ProfileApp,
   mail: MailApp,
   reader: ReaderApp,
   photos: PhotosApp,
@@ -324,7 +322,6 @@ export function AppsView() {
     { title: t("cat.accessories"), keys: byCat("accessories") },
     { title: t("cat.system"), keys: byCat("system") },
     { title: t("group.projects"), keys: projects.map((p) => `project:${p.id}`) },
-    { title: t("group.links"), keys: socials.map((s) => `social:${s.id}`) },
   ].filter((c) => c.keys.length);
   const ql = q.trim().toLocaleLowerCase(lang);
   // Windows 8.1 "by name" groups everything under letter headers; "by category" keeps the three kinds apart.
@@ -348,7 +345,7 @@ export function AppsView() {
       const found = all.find((x) => x.key === key);
       if (found) return all.map((x) => (x.key === key ? { ...x, pinned: !x.pinned } : x));
       const ref = parseKey(key);
-      const group = ref.kind === "project" ? "projects" : ref.kind === "social" ? "links" : GROUPS[0].id;
+      const group = ref.kind === "project" ? "projects" : GROUPS[0].id;
       return [...all, { key, size: "medium", live: true, pinned: true, group }];
     });
     setMenu(null);
