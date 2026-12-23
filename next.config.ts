@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   basePath: process.env.BASE_PATH || "",
   // Client code fetches files from public/ (news.json), which live under the same basePath.
   env: { NEXT_PUBLIC_BASE_PATH: process.env.BASE_PATH || "" },
+  // The dev badge would sit on the bottom-left hot corner.
+  devIndicators: false,
   // This app lives in a sub-folder of the blog repo; keep Next from treating the parent as the workspace root.
   turbopack: { root: __dirname },
   outputFileTracingRoot: __dirname,

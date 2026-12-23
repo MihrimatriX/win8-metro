@@ -1,5 +1,5 @@
 # 1) Build: Next statik export'u out/ klasörüne yazar (sunucu kodu yok, her şey tarayıcıda çalışır).
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci

@@ -3,7 +3,7 @@ node_modules
 out
 *.tsbuildinfo
 next-env.d.ts
-screenshots
+/screenshots
 
 # build sırasında scripts/fetch-news.mjs üretir
 public/news.json
