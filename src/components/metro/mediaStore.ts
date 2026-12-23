@@ -3,6 +3,7 @@
  * (big blobs never go to localStorage), so they survive closing and reopening an app until the page reloads.
  */
 import { useSyncExternalStore } from "react";
+import { requireSensor } from "@/lib/privacy";
 
 export type MediaKind = "photo" | "video" | "audio";
 export type MediaSource = "camera" | "recorder" | "user";
@@ -127,6 +128,16 @@ export function download(url: string, name: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+/** getUserMedia behind the PC settings → Privacy switches; async so a switched-off sensor rejects like a refusal. */
+export async function openCamera(md: MediaDevices, c: MediaStreamConstraints) {
+  requireSensor("camera");
+  return md.getUserMedia(c);
+}
+export async function openMic() {
+  requireSensor("mic");
+  return navigator.mediaDevices.getUserMedia({ audio: true });
 }
 
 /** Why getUserMedia failed, in the two cases the Win8 apps tell apart. */

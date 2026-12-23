@@ -2,6 +2,8 @@
  * Every sound here is synthesized with Web Audio; the app ships no audio files.
  * The context is created lazily on the first user gesture (browsers block it before that).
  */
+import type { L } from "./types";
+
 type Voice = {
   type: OscillatorType;
   freq: number;
@@ -50,6 +52,90 @@ export const TRACKS: Track[] = [
 ];
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+
+export type AlarmSound = "chimes" | "xylophone" | "chords" | "echo" | "ascending";
+/** One phrase of each alarm sound: notes as [midi, start in seconds]. It repeats every `every` seconds. */
+export const ALARM_SOUNDS: {
+  id: AlarmSound;
+  name: L;
+  every: number;
+  wave: OscillatorType;
+  dur: number;
+  notes: [number, number][];
+}[] = [
+  {
+    id: "chimes",
+    name: { tr: "Çanlar", en: "Chimes" },
+    every: 2.4,
+    wave: "sine",
+    dur: 1.4,
+    notes: [
+      [88, 0],
+      [84, 0.28],
+      [79, 0.56],
+      [84, 0.84],
+      [91, 1.12],
+    ],
+  },
+  {
+    id: "xylophone",
+    name: { tr: "Ksilofon", en: "Xylophone" },
+    every: 1.6,
+    wave: "triangle",
+    dur: 0.22,
+    notes: [
+      [84, 0],
+      [88, 0.13],
+      [91, 0.26],
+      [96, 0.39],
+      [91, 0.65],
+      [96, 0.78],
+    ],
+  },
+  {
+    id: "chords",
+    name: { tr: "Akorlar", en: "Chords" },
+    every: 2.8,
+    wave: "sine",
+    dur: 1.2,
+    notes: [
+      [72, 0],
+      [76, 0],
+      [79, 0],
+      [74, 1.1],
+      [77, 1.1],
+      [81, 1.1],
+    ],
+  },
+  {
+    id: "echo",
+    name: { tr: "Yankı", en: "Echo" },
+    every: 2.2,
+    wave: "sine",
+    dur: 0.4,
+    notes: [
+      [93, 0],
+      [93, 0.32],
+      [86, 0.8],
+      [86, 1.12],
+    ],
+  },
+  {
+    id: "ascending",
+    name: { tr: "Yükselen", en: "Ascending" },
+    every: 2,
+    wave: "triangle",
+    dur: 0.5,
+    notes: [
+      [72, 0],
+      [74, 0.16],
+      [76, 0.32],
+      [79, 0.48],
+      [81, 0.64],
+      [84, 0.8],
+    ],
+  },
+];
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -207,6 +293,25 @@ class SoundEngine {
       ],
       { wet: 0.5 },
     );
+  }
+
+  /** Rings until the returned function is called, for at most `times` phrases. Alarms ignore the "UI sounds" switch. */
+  alarm(kind: AlarmSound = "chimes", times = 24) {
+    const s = ALARM_SOUNDS.find((x) => x.id === kind) ?? ALARM_SOUNDS[0];
+    let left = times;
+    let timer = 0;
+    const phrase = () => {
+      this.play(
+        s.notes.map(([midi, at]) => ({ type: s.wave, freq: mtof(midi), at, dur: s.dur, gain: 0.07 })),
+        { wet: 0.5, force: true },
+      );
+      if (--left > 0) timer = window.setTimeout(phrase, s.every * 1000);
+    };
+    phrase();
+    return () => {
+      left = 0;
+      clearTimeout(timer);
+    };
   }
 
   /** Desktop "Critical Stop". */

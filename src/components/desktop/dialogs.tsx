@@ -22,7 +22,7 @@ import { sound } from "@/lib/sound";
 import { useOS } from "@/lib/os";
 import type { ShellIconName } from "@/lib/model";
 import { ShellIcon } from "../icons/ShellIcons";
-import { Btn, TextBox, useWindow } from "./ui";
+import { Btn, TextBox, useWindow, useWinKeys } from "./ui";
 import { nodeIcon } from "./shell";
 
 type Spec = { title: string; render: (close: () => void) => ReactNode };
@@ -46,6 +46,8 @@ export function openDialog(owner: string | null, spec: Spec & { w: number; h: nu
 /** The "dialog" app: renders the spec registered for this window. */
 export function DialogHost() {
   const { win, close } = useWindow();
+  // Escape cancels a dialog, the same as its X button; an open menu takes the key first.
+  useWinKeys({ escape: () => (document.querySelector(".w8-ctx-layer") ? false : void wm.requestClose(win.id)) });
   const spec = specs.get(win.arg ?? "");
   if (!spec) return null;
   return (

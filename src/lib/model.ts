@@ -23,7 +23,11 @@ export type MetroAppId =
   | "alarms"
   | "soundrec"
   | "video"
-  | "skydrive";
+  | "skydrive"
+  | "people"
+  | "food"
+  | "health"
+  | "help";
 export type DesktopAppId =
   | "explorer"
   | "ie"
@@ -60,6 +64,9 @@ export type IconName =
   | "soundrec"
   | "video"
   | "skydrive"
+  | "people"
+  | "food"
+  | "health"
   | "ie"
   | "calculator"
   | "help"
@@ -107,6 +114,8 @@ export type IconName =
   | "user"
   | "wifi"
   | "battery"
+  | "brightness"
+  | "eye"
   | "star"
   | "new"
   | "send"
@@ -126,9 +135,17 @@ export type IconName =
   | "list"
   | "grid"
   | "flag"
-  | "ease";
+  | "ease"
+  | "p-blog"
+  | "p-console"
+  | "p-metro"
+  | "p-drift"
+  | "p-atlas"
+  | "p-echo"
+  | "p-dune"
+  | "p-shard";
 
-/** Colorful desktop (Win32) icon names, drawn in components/icons/ShellIcons.tsx. */
+/** Colorful desktop (Win32) icon names, drawn in src/components/icons/ShellIcons.tsx. */
 export type ShellIconName =
   | "folder"
   | "folder-open"
@@ -241,24 +258,29 @@ const d = (
 });
 
 export const APPS: AppDef[] = [
-  m("mail", "app.mail", "#00a0b1", "mail"),
+  // Tile colors are the darker half of Windows 8's tile gradients; the tile's CSS lightens them to the right.
+  m("mail", "app.mail", "#0072c6", "mail"),
   m("calendar", "app.calendar", "#5133ab", "calendar"),
   m("photos", "app.photos", "#008299", "photos"),
-  m("projects", "app.projects", "#00a300", "projects"),
-  m("weather", "app.weather", "#1ba1e2", "weather"),
+  m("projects", "app.projects", "#008a00", "projects"),
+  m("people", "app.people", "#d24726", "people"),
+  m("weather", "app.weather", "#2672ec", "weather"),
   m("news", "app.news", "#ac193d", "news"),
   m("sports", "app.sports", "#603cba", "sports"),
   m("finance", "app.finance", "#008a00", "finance"),
-  m("travel", "app.travel", "#00aba9", "travel"),
-  m("maps", "app.maps", "#9f00a7", "maps"),
+  m("travel", "app.travel", "#008299", "travel"),
+  m("food", "app.food", "#008299", "food"),
+  m("health", "app.health", "#d24726", "health"),
+  m("maps", "app.maps", "#8c0095", "maps"),
   m("skydrive", "app.skydrive", "#094ab2", "skydrive"),
-  m("music", "app.music", "#e56c19", "music"),
-  m("video", "app.video", "#b01e00", "video"),
-  m("achievements", "app.achievements", "#107c10", "achievements", { cat: "games" }),
-  m("camera", "app.camera", "#aa1e44", "camera"),
+  m("music", "app.music", "#d24726", "music"),
+  m("video", "app.video", "#ac193d", "video"),
+  m("achievements", "app.achievements", "#008a00", "achievements", { cat: "games" }),
+  m("camera", "app.camera", "#8c0095", "camera"),
   m("alarms", "app.alarms", "#da532c", "alarms"),
   m("soundrec", "app.soundrec", "#b91d47", "soundrec"),
-  m("reader", "app.reader", "#a20025", "reader"),
+  m("reader", "app.reader", "#ac193d", "reader"),
+  m("help", "app.help", "#d24726", "help"),
   m("desktop", "app.desktop", "#2d89ef", "desktop", { phone: false }),
   m("settings", "app.settings", "var(--accent)", "settings"),
   // IE is a desktop program here, but its Start tile is the Metro one: the blue "e" glyph.
@@ -319,47 +341,62 @@ export function sizesFor(key: string): TileSize[] {
   if (ref.kind === "project") return ["small", "medium", "wide", "large"];
   if (isDesktopApp(ref.id)) return ["small", "medium"];
   if (
-    ["photos", "reader", "desktop", "music", "projects", "news", "weather", "travel", "calendar", "mail"].includes(
-      ref.id,
-    )
+    [
+      "photos",
+      "reader",
+      "desktop",
+      "music",
+      "projects",
+      "news",
+      "weather",
+      "travel",
+      "food",
+      "calendar",
+      "mail",
+      "people",
+    ].includes(ref.id)
   )
     return ["small", "medium", "wide", "large"];
-  if (["ie", "settings", "camera", "alarms", "soundrec"].includes(ref.id)) return ["small", "medium"];
+  if (["ie", "settings", "camera", "alarms", "soundrec", "help"].includes(ref.id)) return ["small", "medium"];
   return ["small", "medium", "wide"];
 }
 
 export function defaultTiles(): TileState[] {
-  const t = (key: string, size: TileSize, group: GroupId): TileState => ({
+  const t = (key: string, size: TileSize, group: GroupId, pinned = true): TileState => ({
     key,
     size,
     group,
     live: true,
-    pinned: true,
+    pinned,
   });
-  const featured = projects.filter((p) => !p.sample).map((p) => p.id);
   return [
-    // A Windows 8.1 Start screen, column by column (tiles flow top to bottom, then to the next column).
+    // The Windows 8.1 out-of-box layout. packTiles() fills each group block by block (a block is one wide tile across).
     t("app:mail", "wide", "main"),
     t("app:calendar", "medium", "main"),
+    t("app:people", "medium", "main"),
     t("app:ie", "medium", "main"),
     t("app:projects", "medium", "main"),
-    t("app:weather", "wide", "main"),
     t("app:photos", "wide", "main"),
+    t("app:weather", "wide", "main"),
     t("app:desktop", "wide", "main"),
     t("app:maps", "medium", "main"),
     t("app:skydrive", "medium", "main"),
-    t("app:music", "medium", "main"),
-    t("app:video", "medium", "main"),
-    t("app:achievements", "medium", "main"),
-    t("app:camera", "medium", "main"),
+    t("app:help", "medium", "main"),
+    t("app:music", "small", "main"),
+    t("app:video", "small", "main"),
+    t("app:achievements", "small", "main"),
+    t("app:camera", "small", "main"),
     t("app:news", "large", "info"),
+    t("app:sports", "wide", "info"),
     t("app:finance", "wide", "info"),
     t("app:travel", "wide", "info"),
-    t("app:sports", "wide", "info"),
+    t("app:food", "medium", "info"),
+    t("app:health", "medium", "info"),
     t("app:reader", "medium", "info"),
     t("app:alarms", "medium", "info"),
+    // Sample projects live in the Store and the Apps view; like any new app, they aren't pinned until you pin them.
     ...projects.map((p, i) =>
-      t(`project:${p.id}`, i === 0 ? "large" : i < featured.length ? "wide" : "medium", "projects"),
+      t(`project:${p.id}`, i === 0 ? "large" : p.sample ? "medium" : "wide", "projects", !p.sample),
     ),
     t("app:explorer", "medium", "tools"),
     t("app:control", "medium", "tools"),
@@ -373,6 +410,62 @@ export function defaultTiles(): TileState[] {
     t("app:minesweeper", "medium", "tools"),
     t("app:wordpad", "medium", "tools"),
   ];
+}
+
+/** A block of Start is one wide tile across: four small columns. */
+const BLOCK = 4;
+export type Placed = { tile: TileState; col: number; row: number };
+
+/**
+ * Lay a group's tiles out the way Windows 8 does: the group is a run of blocks, each as wide as a wide tile, and
+ * every block fills left to right, then down, before the next one starts. Small tiles share a medium tile's square.
+ * `rows` is the number of small rows that fit on screen (always even). Columns and rows are zero-based.
+ */
+export function packTiles(list: TileState[], rows: number): Placed[] {
+  const out: Placed[] = [];
+  const height = Math.max(4, rows);
+  let block = 0;
+  let used = new Set<string>();
+  /** Squares (2×2 cells) that hold small tiles; only more small tiles may join them. */
+  let smallSquares = new Set<string>();
+  const free = (c: number, r: number, w: number, h: number) => {
+    if (c + w > BLOCK || r + h > height) return false;
+    for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (used.has(`${x},${y}`)) return false;
+    return true;
+  };
+  const find = (size: TileSize): { c: number; r: number } | null => {
+    const [w, h] = SPAN[size];
+    for (let r = 0; r < height; r += 2)
+      for (let c = 0; c < BLOCK; c += 2) {
+        if (size !== "small") {
+          if (free(c, r, w, h)) return { c, r };
+          continue;
+        }
+        if (!smallSquares.has(`${c},${r}`) && !free(c, r, 2, 2)) continue;
+        for (const [dx, dy] of [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ])
+          if (free(c + dx, r + dy, 1, 1)) return { c: c + dx, r: r + dy };
+      }
+    return null;
+  };
+  for (const tile of list) {
+    let at = find(tile.size);
+    if (!at) {
+      block++;
+      used = new Set();
+      smallSquares = new Set();
+      at = find(tile.size) ?? { c: 0, r: 0 };
+    }
+    const [w, h] = SPAN[tile.size];
+    for (let y = at.r; y < at.r + h; y++) for (let x = at.c; x < at.c + w; x++) used.add(`${x},${y}`);
+    if (tile.size === "small") smallSquares.add(`${at.c - (at.c % 2)},${at.r - (at.r % 2)}`);
+    out.push({ tile, col: block * BLOCK + at.c, row: at.r });
+  }
+  return out;
 }
 
 /** Where a dragged tile is dropped: onto another tile, or onto a group's empty space. */
@@ -409,19 +502,37 @@ export function moveTile(tiles: TileState[], key: string, to: DropTarget): TileS
   return rest;
 }
 
-/** Win8-style pairs: Start background + accent. */
+/** The 25 color pairs Windows 8 ships with (Start background + accent), in Personalize order. */
 export const COLORS: { bg: string; accent: string }[] = [
-  { bg: "#1b0f4a", accent: "#5b3bd1" },
-  { bg: "#2b0a3d", accent: "#9b2bc0" },
-  { bg: "#001940", accent: "#2672ec" },
-  { bg: "#003238", accent: "#00a0b1" },
-  { bg: "#0b2b10", accent: "#36a832" },
-  { bg: "#3d0a0a", accent: "#d13438" },
-  { bg: "#3f1a00", accent: "#e0681b" },
-  { bg: "#3d0030", accent: "#c1287f" },
-  { bg: "#141414", accent: "#6b6b6b" },
-  { bg: "#0b2a3d", accent: "#1ba1e2" },
+  { bg: "#252525", accent: "#f3b200" },
+  { bg: "#252525", accent: "#77b900" },
+  { bg: "#252525", accent: "#2572eb" },
+  { bg: "#252525", accent: "#ad103c" },
+  { bg: "#2e1700", accent: "#632f00" },
+  { bg: "#4e0000", accent: "#b01e00" },
+  { bg: "#4e0038", accent: "#c1004f" },
+  { bg: "#2d004e", accent: "#7200ac" },
+  { bg: "#1f0068", accent: "#4617b4" },
+  { bg: "#001e4e", accent: "#006ac1" },
+  { bg: "#004d60", accent: "#008287" },
+  { bg: "#004a00", accent: "#199900" },
+  { bg: "#15992a", accent: "#00c13f" },
+  { bg: "#e56c19", accent: "#ff981d" },
+  { bg: "#b81b1b", accent: "#ff2e12" },
+  { bg: "#b81b6c", accent: "#ff1d77" },
+  { bg: "#691bb8", accent: "#aa40ff" },
+  { bg: "#1b58b8", accent: "#1faeff" },
+  { bg: "#569ce3", accent: "#56c5ff" },
+  { bg: "#00aaaa", accent: "#00d8cc" },
+  { bg: "#83ba1f", accent: "#91d100" },
+  { bg: "#d39d09", accent: "#e1b700" },
+  { bg: "#e064b7", accent: "#ff76bc" },
+  { bg: "#696969", accent: "#00a4a4" },
+  { bg: "#696969", accent: "#ff7d23" },
 ];
+export const DEFAULT_COLOR = 8;
+/** Preferences saved before the palette became Windows 8's own used ten other pairs; this is their closest match. */
+export const OLD_COLORS = [8, 7, 9, 10, 11, 5, 4, 6, 2, 9];
 
 /** Start backgrounds; "desktop" shows the desktop wallpaper behind the tiles, like Windows 8.1. */
 export const PATTERNS = ["none", "waves", "geo", "circuit", "bubbles", "desktop"] as const;

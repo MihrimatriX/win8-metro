@@ -14,6 +14,7 @@ import {
   mediaError,
   mediaStore,
   mimeExt,
+  openMic,
   recorderMime,
   stopStream,
   useSessionMedia,
@@ -25,8 +26,8 @@ const S = {
   record: { tr: "Kaydet", en: "Record" },
   stop: { tr: "Durdur", en: "Stop" },
   denied: {
-    tr: "Mikrofon izni verilmedi. Adres çubuğundaki izinlerden mikrofona izin ver.",
-    en: "Microphone access was blocked. Allow it from the site permissions in the address bar.",
+    tr: "Mikrofon izni verilmedi. Adres çubuğundan ve Bilgisayar ayarları → Gizlilik'ten izin ver.",
+    en: "Microphone access was blocked. Allow it from the address bar and in PC settings → Privacy.",
   },
   missing: { tr: "Mikrofon bulunamadı.", en: "No microphone was found." },
   unsupported: { tr: "Bu tarayıcı ses kaydını desteklemiyor.", en: "This browser can't record audio." },
@@ -89,7 +90,7 @@ export function SoundRecorderApp() {
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices) return setErr("unsupported");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await openMic();
     } catch (e) {
       return setErr(mediaError(e));
     }

@@ -8,7 +8,7 @@
  * The window argument picks the first page ("system", "personalize", "programs"…).
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useOS, useTick } from "@/lib/os";
+import { useOS, useTick, type WallFit } from "@/lib/os";
 import { APPS, type ShellIconName } from "@/lib/model";
 import { fs, join, basename, formatSize, useFS, USER, KNOWN } from "@/lib/fs";
 import { sound } from "@/lib/sound";
@@ -17,7 +17,7 @@ import { ShellIcon } from "../../icons/ShellIcons";
 import { WinLogo } from "../../Icons";
 import { Avatar } from "../../Lock";
 import { Wallpaper } from "../Wallpaper";
-import { Btn, ContextMenu, TextBox, useWindow } from "../ui";
+import { Btn, ContextMenu, NavArrow, TextBox, useWindow } from "../ui";
 import { msgBox } from "../dialogs";
 import "./control.css";
 
@@ -283,7 +283,7 @@ export default function ControlApp() {
     <div className="cp">
       <div className="cp-bar">
         <button className="cp-nav" disabled={hist.i === 0} onClick={() => step(-1)} aria-label={tr ? "Geri" : "Back"}>
-          ←
+          <NavArrow dir="back" />
         </button>
         <button
           className="cp-nav"
@@ -291,7 +291,7 @@ export default function ControlApp() {
           onClick={() => step(1)}
           aria-label={tr ? "İleri" : "Forward"}
         >
-          →
+          <NavArrow dir="forward" />
         </button>
         <button
           className="cp-up"
@@ -299,7 +299,7 @@ export default function ControlApp() {
           onClick={() => (query ? setQuery("") : go(crumbs[crumbs.length - 2][0]))}
           aria-label={tr ? "Yukarı" : "Up"}
         >
-          ↑
+          <NavArrow dir="up" />
         </button>
         <div className="cp-addr">
           <ShellIcon name="control" size={16} />
@@ -651,14 +651,33 @@ function SystemPage({ go }: { go: Go }) {
 // Personalization: themes, desktop background, color
 // =====================================================================================================
 
-const WALL_DIR = "C:\\Windows\\Web\\Wallpaper\\Windows";
-const THEMES: { name: L; wall: string; color: string }[] = [
-  { name: l("Windows", "Windows"), wall: `${WALL_DIR}\\img0.jpg`, color: "#6aa9e9" },
-  { name: l("Çizgiler ve renkler", "Lines and colors"), wall: `${WALL_DIR}\\img1.jpg`, color: "#e8503c" },
-  { name: l("Çiçekler", "Flowers"), wall: `${WALL_DIR}\\img2.jpg`, color: "#c850d2" },
+const WALL_DIR = "C:\\Windows\\Web\\Wallpaper";
+const walls = (dir: string, from: number, count: number) =>
+  Array.from({ length: count }, (_, i) => `${WALL_DIR}\\${dir}\\img${from + i}.jpg`);
+/** The first picture is the one the theme starts with; themes with several run them as a slide show. */
+const THEMES: { name: L; walls: string[]; color: string }[] = [
+  { name: l("Windows", "Windows"), walls: walls("Windows", 0, 1), color: "#6badf6" },
+  { name: l("Dünya", "Earth"), walls: walls("Theme1", 1, 6), color: "#1e90ff" },
+  { name: l("Çiçekler", "Flowers"), walls: walls("Theme2", 7, 6), color: "#c850d2" },
+  { name: l("Çizgiler ve renkler", "Lines and colors"), walls: walls("Windows", 1, 5), color: "#e8503c" },
+];
+/** "Change picture every", in minutes. */
+const EVERY: [number, L][] = [
+  [0.5, l("30 saniye", "30 seconds")],
+  [1, l("1 dakika", "1 minute")],
+  [10, l("10 dakika", "10 minutes")],
+  [30, l("30 dakika", "30 minutes")],
+  [60, l("1 saat", "1 hour")],
+  [1440, l("1 gün", "1 day")],
+];
+const FITS: [WallFit, L][] = [
+  ["fill", l("Doldur", "Fill")],
+  ["fit", l("Sığdır", "Fit")],
+  ["stretch", l("Uzat", "Stretch")],
+  ["center", l("Ortala", "Center")],
 ];
 const SWATCHES = [
-  "#6aa9e9",
+  "#6badf6",
   "#1e90ff",
   "#00b4c8",
   "#28c8a0",
@@ -681,20 +700,32 @@ const wallName = (w: string, tr: boolean) =>
 
 function Personalize({ go }: { go: Go }) {
   const { lang, tr } = useTr();
-  const { wallpaper, winColor, sfx, setPref } = useOS();
-  const mine = !THEMES.some((t) => same(t.wall, wallpaper) && same(t.color, winColor));
-  const theme = (name: string, wall: string, color: string, on: boolean, apply?: () => void) => (
+  const { wallpaper, slides, winColor, sfx, setPref } = useOS();
+  const active = THEMES.find((t) => t.walls.some((w) => same(w, wallpaper)) && same(t.color, winColor));
+  // A theme shows as a fan of its pictures with the window color in the corner.
+  const theme = (name: string, pics: string[], color: string, on: boolean, apply?: () => void) => (
     <button key={name} className={`cp-theme ${on ? "on" : ""}`} onClick={apply}>
-      <Wallpaper value={wall} className="cp-theme-art" />
-      <span className="cp-theme-bar" style={{ background: color }} />
+      <span className={`cp-theme-fan n${Math.min(3, pics.length)}`}>
+        {pics
+          .slice(0, 3)
+          .reverse()
+          .map((w) => (
+            <span key={w}>
+              <Wallpaper value={w} className="cp-theme-art" small />
+            </span>
+          ))}
+        <i style={{ background: color }} />
+      </span>
       <span>{name}</span>
     </button>
   );
   const bottom: [string, string, ReactNode, () => void][] = [
     [
       tr ? "Masaüstü Arka Planı" : "Desktop Background",
-      wallName(wallpaper, tr),
-      <Wallpaper key="w" value={wallpaper} className="cp-mini" />,
+      slides.length > 1 ? (tr ? "Slayt Gösterisi" : "Slide Show") : wallName(wallpaper, tr),
+      <span key="w" className="cp-mini">
+        <Wallpaper value={wallpaper} className="cp-mini-art" small />
+      </span>,
       () => go("background"),
     ],
     [
@@ -743,19 +774,25 @@ function Personalize({ go }: { go: Go }) {
           : "Click a theme to change the desktop background, color, sounds, and screen saver all at once."}
       </p>
       <div className="cp-themes">
-        {mine && (
+        {!active && (
           <>
             <h3>{tr ? "Temalarım (1)" : "My Themes (1)"}</h3>
             <div className="cp-theme-row">
-              {theme(tr ? "Kaydedilmemiş Tema" : "Unsaved Theme", wallpaper, winColor, true)}
+              {theme(
+                tr ? "Kaydedilmemiş Tema" : "Unsaved Theme",
+                slides.length > 1 ? slides : [wallpaper],
+                winColor,
+                true,
+              )}
             </div>
           </>
         )}
         <h3>{tr ? `Windows Varsayılan Temaları (${THEMES.length})` : `Windows Default Themes (${THEMES.length})`}</h3>
         <div className="cp-theme-row">
           {THEMES.map((t) =>
-            theme(t.name[lang], t.wall, t.color, same(t.wall, wallpaper) && same(t.color, winColor), () => {
-              setPref("wallpaper", t.wall);
+            theme(t.name[lang], t.walls, t.color, t === active, () => {
+              setPref("wallpaper", t.walls[0]);
+              setPref("slides", t.walls.length > 1 ? t.walls : []);
               setPref("winColor", t.color);
               setPref("sfx", true);
             }),
@@ -784,9 +821,9 @@ function pictures(dir: string): string[] {
 
 function Background({ go }: { go: Go }) {
   useFS();
-  const { tr } = useTr();
-  const { wallpaper, setPref } = useOS();
-  const [orig] = useState(wallpaper);
+  const { lang, tr } = useTr();
+  const { wallpaper, slides, slideEvery, wallFit, setPref } = useOS();
+  const [orig] = useState({ wallpaper, slides, slideEvery, wallFit });
   const [where, setWhere] = useState(() =>
     wallpaper.startsWith("color:")
       ? "solid"
@@ -794,48 +831,132 @@ function Background({ go }: { go: Go }) {
         ? "windows"
         : "pictures",
   );
-  const choices =
+  const groups: [string, string[]][] =
     where === "solid"
-      ? SOLIDS.map((c) => `color:${c}`)
+      ? [["", SOLIDS.map((c) => `color:${c}`)]]
       : where === "windows"
-        ? pictures(WALL_DIR)
-        : pictures(KNOWN.pictures);
+        ? THEMES.map((t) => [t.name[lang], t.walls.filter((w) => fs.get(w))])
+        : fs
+            .list(KNOWN.pictures)
+            .filter((n) => n.kind === "dir")
+            .map((n): [string, string[]] => [fs.label(n, lang), pictures(join(KNOWN.pictures, n.name))])
+            .concat([
+              [
+                tr ? "Resimler" : "Pictures",
+                fs
+                  .list(KNOWN.pictures)
+                  .filter((n) => n.kind === "img")
+                  .map((n) => join(KNOWN.pictures, n.name)),
+              ],
+            ])
+            .filter(([, list]) => list.length);
+  const choices = groups.flatMap(([, list]) => list);
+  const chosen = slides.length > 1 ? slides : [wallpaper];
+  const isOn = (w: string) => chosen.some((c) => same(c, w));
+  const choose = (list: string[]) => {
+    setPref("slides", list.length > 1 ? list : []);
+    if (list.length && !list.some((w) => same(w, wallpaper))) setPref("wallpaper", list[0]);
+  };
   return (
     <Page side={<Side go={go} />}>
       <h1 className="cp-h1">{tr ? "Masaüstü arka planınızı seçin" : "Choose your desktop background"}</h1>
       <p>
         {tr
-          ? "Masaüstünüzün arka planı yapmak için bir resme tıklayın."
-          : "Click a picture to make it your desktop background."}
+          ? "Masaüstünüzün arka planı yapmak için bir resme tıklayın veya slayt gösterisi oluşturmak için birden fazla resim seçin."
+          : "Click a picture to make it your desktop background, or select more than one picture to create a slide show."}
       </p>
-      <label className="cp-field">
-        {tr ? "Resim konumu:" : "Picture location:"}
-        <select className="w8-select" value={where} onChange={(e) => setWhere(e.target.value)}>
-          <option value="windows">{tr ? "Windows Masaüstü Arka Planları" : "Windows Desktop Backgrounds"}</option>
-          <option value="pictures">{tr ? "Resimler Kitaplığı" : "Pictures Library"}</option>
-          <option value="solid">{tr ? "Düz Renkler" : "Solid Colors"}</option>
-        </select>
-      </label>
+      <div className="cp-wall-top">
+        <label className="cp-field">
+          {tr ? "Resim konumu:" : "Picture location:"}
+          <select className="w8-select" value={where} onChange={(e) => setWhere(e.target.value)}>
+            <option value="windows">{tr ? "Windows Masaüstü Arka Planları" : "Windows Desktop Backgrounds"}</option>
+            <option value="pictures">{tr ? "Resimler Kitaplığı" : "Pictures Library"}</option>
+            <option value="solid">{tr ? "Düz Renkler" : "Solid Colors"}</option>
+          </select>
+        </label>
+        {where !== "solid" && (
+          <>
+            <Btn onClick={() => choose(choices)}>{tr ? "Tümünü seç" : "Select all"}</Btn>
+            <Btn onClick={() => choose([wallpaper])}>{tr ? "Tümünü temizle" : "Clear all"}</Btn>
+          </>
+        )}
+      </div>
       <div className="cp-walls">
-        {choices.map((w) => (
-          <button
-            key={w}
-            className={`cp-wall ${same(w, wallpaper) ? "on" : ""}`}
-            onClick={() => setPref("wallpaper", w)}
-            title={wallName(w, tr)}
-          >
-            <Wallpaper value={w} className="cp-wall-art" />
-          </button>
+        {groups.map(([name, list]) => (
+          <section key={name}>
+            {name && (
+              <h3>
+                {name} ({list.length})
+              </h3>
+            )}
+            {list.map((w) => (
+              <span key={w} className={`cp-wall ${isOn(w) ? "on" : ""}`}>
+                <button
+                  onClick={() => {
+                    setPref("wallpaper", w);
+                    setPref("slides", []);
+                  }}
+                  title={wallName(w, tr)}
+                >
+                  <Wallpaper value={w} className="cp-wall-art" small />
+                </button>
+                {where !== "solid" && (
+                  <input
+                    type="checkbox"
+                    checked={isOn(w)}
+                    onChange={() => choose(isOn(w) ? chosen.filter((c) => !same(c, w)) : [...chosen, w])}
+                    aria-label={wallName(w, tr)}
+                  />
+                )}
+              </span>
+            ))}
+          </section>
         ))}
         {!choices.length && <p className="cp-none">{tr ? "Bu konumda resim yok." : "No pictures in this location."}</p>}
       </div>
+      {where !== "solid" && (
+        <div className="cp-wall-opts">
+          <label>
+            {tr ? "Resim konumu:" : "Picture position:"}
+            <select
+              className="w8-select"
+              value={wallFit}
+              onChange={(e) => setPref("wallFit", e.target.value as WallFit)}
+            >
+              {FITS.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {tr ? "Resmi değiştirme sıklığı:" : "Change picture every:"}
+            <select
+              className="w8-select"
+              value={slideEvery}
+              disabled={slides.length < 2}
+              onChange={(e) => setPref("slideEvery", Number(e.target.value))}
+            >
+              {EVERY.map(([n, name]) => (
+                <option key={n} value={n}>
+                  {name[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="cp-actions">
         <Btn primary onClick={() => go("personalize")}>
           {tr ? "Değişiklikleri kaydet" : "Save changes"}
         </Btn>
         <Btn
           onClick={() => {
-            setPref("wallpaper", orig);
+            setPref("wallpaper", orig.wallpaper);
+            setPref("slides", orig.slides);
+            setPref("slideEvery", orig.slideEvery);
+            setPref("wallFit", orig.wallFit);
             go("personalize");
           }}
         >

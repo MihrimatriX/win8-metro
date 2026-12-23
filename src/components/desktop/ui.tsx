@@ -14,7 +14,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import type { ShellIconName } from "@/lib/model";
+import { useOS } from "@/lib/os";
 import { wm, TASKBAR_H, type Win } from "@/lib/wm";
+import { ShellIcon } from "../icons/ShellIcons";
 
 // ---------- window context ----------
 
@@ -22,7 +25,9 @@ export type WinApi = {
   id: string;
   win: Win;
   focused: boolean;
-  setTitle: (title: string) => void;
+  setTitle: (title: string, icon?: ShellIconName) => void;
+  /** Slot after the title bar icon, for a Quick Access Toolbar. */
+  quickBar: HTMLElement | null;
   close: () => void;
   minimize: () => void;
 };
@@ -361,6 +366,7 @@ export function Ribbon({
   fileColor = "#1979ca",
   initial,
   right,
+  ...ctl
 }: {
   tabs: RibbonTab[];
   fileLabel: string;
@@ -368,9 +374,14 @@ export function Ribbon({
   fileColor?: string;
   initial?: string;
   right?: ReactNode;
+  /** Set both to control the minimized state from outside. */
+  collapsed?: boolean;
+  onCollapse?: (v: boolean) => void;
 }) {
   const [tab, setTab] = useState(initial ?? tabs[0]?.id);
-  const [collapsed, setCollapsed] = useState(false);
+  const [own, setOwn] = useState(false);
+  const collapsed = ctl.collapsed ?? own;
+  const setCollapsed = ctl.onCollapse ?? setOwn;
   const [file, setFile] = useState<{ x: number; y: number } | null>(null);
   const cur = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
@@ -394,16 +405,16 @@ export function Ribbon({
               setTab(t.id);
               if (collapsed) setCollapsed(false);
             }}
-            onDoubleClick={() => setCollapsed((c) => !c)}
+            onDoubleClick={() => setCollapsed(!collapsed)}
           >
             {t.label}
           </button>
         ))}
         <span className="w8-ribbon-spacer" />
-        {right}
-        <button className="w8-ribbon-toggle" onClick={() => setCollapsed((c) => !c)} title={collapsed ? "▾" : "▴"}>
+        <button className="w8-ribbon-toggle" onClick={() => setCollapsed(!collapsed)} title={collapsed ? "▾" : "▴"}>
           {collapsed ? "⌄" : "⌃"}
         </button>
+        {right}
       </div>
       {!collapsed && cur && (
         <div className="w8-ribbon-body">
@@ -424,7 +435,146 @@ export function Ribbon({
   );
 }
 
+const QUICK_KEY = "afu-metro:v2:quickbar";
+const readQuick = (): Record<string, string[]> => {
+  try {
+    return JSON.parse(window.localStorage.getItem(QUICK_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+};
+export type QuickItem = {
+  id: string;
+  label: string;
+  keys: string;
+  icon: ReactNode;
+  disabled?: boolean;
+  onClick: () => void;
+};
+
+/** The Quick Access Toolbar: small buttons in the title bar and a menu that shows or hides them. */
+export function QuickBar({
+  name,
+  items,
+  slim,
+  onSlim,
+}: {
+  /** Which program's choices to remember. */
+  name: string;
+  items: QuickItem[];
+  /** The ribbon is minimized to its tabs. */
+  slim: boolean;
+  onSlim: (v: boolean) => void;
+}) {
+  const { quickBar } = useWindow();
+  const { lang } = useOS();
+  const tr = lang === "tr";
+  const [off, setOff] = useState(() => readQuick()[name] ?? []);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  if (!quickBar) return null;
+  const toggle = (id: string) => {
+    const next = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
+    setOff(next);
+    try {
+      window.localStorage.setItem(QUICK_KEY, JSON.stringify({ ...readQuick(), [name]: next }));
+    } catch {
+      /* storage full or blocked */
+    }
+  };
+  const more = tr ? "Hızlı Erişim Araç Çubuğunu Özelleştir" : "Customize Quick Access Toolbar";
+  return (
+    <>
+      {createPortal(
+        <>
+          {items
+            .filter((it) => !off.includes(it.id))
+            .map((it) => (
+              <button
+                key={it.id}
+                disabled={it.disabled}
+                onClick={it.onClick}
+                // Keeps the focus and the selection in the document.
+                onMouseDown={(e) => e.preventDefault()}
+                title={`${it.label} (${it.keys})`}
+                aria-label={it.label}
+              >
+                {it.icon}
+              </button>
+            ))}
+          <button
+            className="more"
+            title={more}
+            aria-label={more}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setMenu({ x: r.left, y: r.bottom });
+            }}
+          >
+            <svg width="7" height="7" viewBox="0 0 7 7">
+              <path d="M0 .5h7M0 3h7L3.5 6.5z" fill="currentColor" stroke="currentColor" strokeWidth="0.6" />
+            </svg>
+          </button>
+        </>,
+        quickBar,
+      )}
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            ...items.map((it) => ({ label: it.label, checked: !off.includes(it.id), onClick: () => toggle(it.id) })),
+            { sep: true },
+            {
+              label: tr ? "Şeridi simge durumuna küçült" : "Minimize the Ribbon",
+              checked: slim,
+              onClick: () => onSlim(!slim),
+            },
+          ]}
+        />
+      )}
+    </>
+  );
+}
+
+/** The round blue question mark at the right end of the ribbon tabs. */
+export function RibbonHelp({ query }: { query: { tr: string; en: string } }) {
+  const { lang, openApp } = useOS();
+  const label = lang === "tr" ? "Yardım" : "Help";
+  return (
+    <button
+      className="w8-ribbon-help"
+      title={label}
+      aria-label={label}
+      onClick={() => openApp("ie", `https://www.bing.com/search?q=${encodeURIComponent(query[lang])}`)}
+    >
+      <ShellIcon name="msg-question" size={16} />
+    </button>
+  );
+}
+
 // ---------- controls ----------
+
+/** Back and Forward (an arrow in a ring) and Up, as in File Explorer and Control Panel. */
+export function NavArrow({ dir }: { dir: "back" | "forward" | "up" }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" aria-hidden>
+      {dir === "up" ? (
+        <path d="M9 15V4M4.5 8.5L9 4l4.5 4.5" strokeWidth="2" />
+      ) : (
+        <>
+          <circle cx="9" cy="9" r="8" strokeWidth="1.3" />
+          <path
+            d="M13.5 9H5.2M8.6 5.2L4.8 9l3.8 3.8"
+            strokeWidth="2"
+            transform={dir === "forward" ? "matrix(-1 0 0 1 18 0)" : undefined}
+          />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export function Btn({
   children,

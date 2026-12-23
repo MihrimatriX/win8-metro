@@ -6,6 +6,7 @@ import { TIER_COLOR, VISITOR_ACHIEVEMENTS } from "@/lib/model";
 import { achievements, owner, projects } from "@/content/portfolio";
 import { Icon } from "../Icons";
 import { Avatar } from "../Lock";
+import { Photo } from "../Photo";
 import { Hub } from "../AppHost";
 import { ProjectArt } from "./Projects";
 
@@ -19,6 +20,9 @@ export function AchievementsApp() {
 
   const hero = (
     <div className="gamercard">
+      <span className="gamercard-art">
+        <Photo id="art-neon-drift-1" />
+      </span>
       <Avatar user={user} size={150} />
       <div>
         <h2>{user === "owner" ? owner.name : t("login.guest")}</h2>

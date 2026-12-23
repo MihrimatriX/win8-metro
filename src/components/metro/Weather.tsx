@@ -2,7 +2,7 @@
 /** Weather: the Win8.1 Bing Weather panorama, fed live by Open-Meteo (no key). */
 import { useState } from "react";
 import { useOS } from "@/lib/os";
-import { dayName, pick } from "@/lib/i18n";
+import { dayShort, pick } from "@/lib/i18n";
 import type { L } from "@/lib/types";
 import {
   locateMe,
@@ -14,9 +14,11 @@ import {
   placeName,
   skyName,
   type Place,
+  type Sky,
 } from "@/lib/live";
 import { Hub, type Section } from "../AppHost";
 import { Icon } from "../Icons";
+import { Photo, PhotoCredit } from "../Photo";
 import { WeatherGlyph, skyColors } from "./WeatherGlyph";
 import "./live.css";
 
@@ -59,9 +61,11 @@ export function WeatherApp() {
   const sky = data ? skyOf(data.current.code) : "partly";
   const day = data?.current.day ?? true;
   const [c1, c2] = skyColors(sky, day);
+  const photo = skyPhoto(sky, day);
 
   const hero = (
     <div className="wx-hero" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
+      {data && <Photo key={photo} id={photo} className="wx-photo" />}
       {!data ? (
         <div className="wx-empty">
           <p>{l(error ? S.failed : S.loading)}</p>
@@ -92,7 +96,7 @@ export function WeatherApp() {
               const date = new Date(`${d.date}T12:00:00`);
               return (
                 <li key={d.date}>
-                  <strong>{i === 0 ? l(S.today) : dayName(lang, date.getDay()).slice(0, 3)}</strong>
+                  <strong>{i === 0 ? l(S.today) : dayShort(lang, date.getDay())}</strong>
                   <small>{date.getDate()}</small>
                   <WeatherGlyph sky={skyOf(d.code)} size={40} />
                   <span>
@@ -105,7 +109,7 @@ export function WeatherApp() {
           </ol>
           <p className="wx-foot">
             {error && at ? `${l(S.stale)} ${clock(at)} · ` : busy ? "… · " : ""}
-            {l(S.source)}
+            {l(S.source)} · <PhotoCredit id={photo} />
           </p>
         </div>
       )}
@@ -138,6 +142,12 @@ export function WeatherApp() {
   });
 
   return <Hub title={l({ tr: "Hava Durumu", en: "Weather" })} hero={hero} sections={sections} />;
+}
+
+/** The background follows the weather, as in the Windows 8 app: one photo per kind of sky, stars on a clear night. */
+function skyPhoto(sky: Sky, day: boolean) {
+  if (!day && (sky === "clear" || sky === "partly")) return "wx-night";
+  return `wx-${sky === "drizzle" ? "rain" : sky}`;
 }
 
 const same = (a: Place, b: Place) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;

@@ -1,12 +1,16 @@
 "use client";
-/** Photos: every project and post cover as a gallery, with a full-screen viewer and slide show. */
+/** Photos: the photo albums, project art and post covers as a gallery, with a full-screen viewer and slide show. */
 import { useEffect, useState } from "react";
 import { useOS } from "@/lib/os";
 import { pick } from "@/lib/i18n";
 import { media, projects } from "@/content/portfolio";
+import { ALBUMS } from "@/content/albums";
+import { PHOTOS } from "@/content/photos";
+import { photoArt } from "@/lib/photos";
 import type { Motif } from "@/lib/types";
 import { CoverArt } from "../CoverArt";
 import { Icon } from "../Icons";
+import { PhotoCredit } from "../Photo";
 import { Hub } from "../AppHost";
 
 type Photo = {
@@ -44,7 +48,23 @@ export function PhotosApp() {
     title: pick(lang, m.title),
     lockId: m.id,
   }));
-  const all = [...projectPhotos, ...postPhotos];
+  const albums = ALBUMS.map((a) => ({
+    id: a.id,
+    title: pick(lang, a.name),
+    list: a.photos.map((id): Photo => ({
+      key: id,
+      ...photoArt(id),
+      variant: 0,
+      title: pick(lang, PHOTOS[id].name!),
+      lockId: id,
+    })),
+  }));
+  const sets = [
+    ...albums,
+    { id: "projects", title: t("photos.projects"), list: projectPhotos },
+    { id: "posts", title: t("photos.posts"), list: postPhotos },
+  ];
+  const all = sets.flatMap((s) => s.list);
 
   useEffect(() => {
     if (!show || cur === null) return;
@@ -72,12 +92,12 @@ export function PhotosApp() {
       {list.map((ph, i) => (
         <button
           key={ph.key}
-          className={`photo ${i % 5 === 0 ? "big" : ""}`}
+          className={`photo ${i % 6 === 0 ? "big" : ""}`}
           onClick={() => setCur(offset + i)}
           data-nav
           aria-label={ph.title}
         >
-          <CoverArt seed={ph.seed} motif={ph.motif} palette={ph.palette} variant={ph.variant} />
+          <CoverArt seed={ph.seed} motif={ph.motif} palette={ph.palette} variant={ph.variant} small={i % 6 !== 0} />
         </button>
       ))}
     </div>
@@ -88,20 +108,12 @@ export function PhotosApp() {
     <>
       <Hub
         title={t("app.photos")}
-        sections={[
-          {
-            id: "projects",
-            title: `${t("photos.projects")} · ${projectPhotos.length}`,
-            wide: true,
-            content: grid(projectPhotos, 0),
-          },
-          {
-            id: "posts",
-            title: `${t("photos.posts")} · ${postPhotos.length}`,
-            wide: true,
-            content: grid(postPhotos, projectPhotos.length),
-          },
-        ]}
+        sections={sets.map((s) => ({
+          id: s.id,
+          title: `${s.title} · ${s.list.length}`,
+          wide: true,
+          content: grid(s.list, all.indexOf(s.list[0])),
+        }))}
       />
       {p && (
         <div className="viewer" onClick={() => setShow(false)}>
@@ -129,7 +141,10 @@ export function PhotosApp() {
             <Icon name="forward" size={22} />
           </button>
           <div className="viewer-bar" onClick={(e) => e.stopPropagation()}>
-            <span className="viewer-title">{p.title}</span>
+            <span className="viewer-title">
+              {p.title}
+              <PhotoCredit id={p.seed} />
+            </span>
             <button onClick={() => setShow((s) => !s)}>
               <Icon name={show ? "pause" : "play"} size={20} />
               <span>{t("photos.slideshow")}</span>

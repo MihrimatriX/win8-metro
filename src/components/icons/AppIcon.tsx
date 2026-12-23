@@ -9,13 +9,17 @@ export function AppIcon({
   size = 24,
   className,
   strokeWidth,
+  plate,
 }: {
   id: AppId;
   size?: number;
   className?: string;
   strokeWidth?: number;
+  /** On its tile color: Internet Explorer shows its white logo there, like on Start. */
+  plate?: boolean;
 }) {
   const a = app(id);
-  if (a.kind === "desktop" && a.shell) return <ShellIcon name={a.shell} size={size} className={className} />;
+  if (a.kind === "desktop" && a.shell && !(plate && id === "ie"))
+    return <ShellIcon name={a.shell} size={size} className={className} />;
   return <Icon name={a.icon} size={size} className={className} strokeWidth={strokeWidth} />;
 }

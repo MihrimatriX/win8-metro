@@ -13,13 +13,7 @@ type Ev = { date: string; label: string; title: string; color: string; view: Vie
 export function CalendarApp() {
   const { t, lang, open, phone } = useOS();
   const today = new Date();
-  // Open on this month, or on the latest month that has something in it.
-  const [ym, setYm] = useState(() => {
-    const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-    const latest = [...media.map((m) => m.date), ...achievements.map((a) => a.date)].sort().reverse()[0] ?? thisMonth;
-    const key = media.some((m) => m.date.startsWith(thisMonth)) ? thisMonth : latest.slice(0, 7);
-    return { y: Number(key.slice(0, 4)), m: Number(key.slice(5, 7)) - 1 };
-  });
+  const [ym, setYm] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }));
 
   const events: Ev[] = [
     ...media.map((m) => ({

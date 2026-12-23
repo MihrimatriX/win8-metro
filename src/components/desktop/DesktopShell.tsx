@@ -9,13 +9,14 @@ import { fs, useFS, join, basename, KNOWN, RECYCLE, type FNode } from "@/lib/fs"
 import { wm, useWM, TASKBAR_H } from "@/lib/wm";
 import { sound } from "@/lib/sound";
 import type { ShellIconName } from "@/lib/model";
-import { CoverArt } from "../CoverArt";
 import { ShellIcon } from "../icons/ShellIcons";
 import { PowerUserMenu } from "../Charms";
 import { Window } from "./Window";
 import { Taskbar } from "./Taskbar";
 import { PROGRAMS } from "./registry";
-import { Wallpaper } from "./Wallpaper";
+import { DesktopBackground, nextSlide } from "./Wallpaper";
+import { NetworkPane } from "./NetworkPane";
+import { FileIcon } from "./FileIcon";
 import { ContextMenu, RenameBox, type MenuItem } from "./ui";
 import { DND_TYPE, nodeIcon, readDrag, shellClipboard, useOpenPath } from "./shell";
 import { confirmDelete, itemMenu, newMenu } from "./fileMenu";
@@ -38,7 +39,7 @@ function loadJSON<T>(k: string, f: T): T {
 
 export function DesktopShell({ active }: { active: boolean }) {
   const os = useOS();
-  const { t, lang, open, wallpaper, winColor, showDesktopIcons, setPref } = os;
+  const { t, lang, open, wallpaper, slides, winColor, showDesktopIcons, setPref } = os;
   useFS();
   const { wins, order, focus } = useWM();
   const openPath = useOpenPath();
@@ -71,7 +72,10 @@ export function DesktopShell({ active }: { active: boolean }) {
 
   // "Set as desktop background" from file menus anywhere.
   useEffect(() => {
-    const f = (e: Event) => setPref("wallpaper", String((e as CustomEvent).detail));
+    const f = (e: Event) => {
+      setPref("wallpaper", String((e as CustomEvent).detail));
+      setPref("slides", []);
+    };
     window.addEventListener("w8:wallpaper", f);
     return () => window.removeEventListener("w8:wallpaper", f);
   }, [setPref]);
@@ -102,8 +106,9 @@ export function DesktopShell({ active }: { active: boolean }) {
     // fs version drives the re-render through useFS
   }, [t, lang, binFull, fs.version]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cellW = iconSize === 96 ? 116 : iconSize === 48 ? 78 : 74;
-  const cellH = iconSize === 96 ? 132 : iconSize === 48 ? 90 : 62;
+  // Icon pitch of Windows 8 at 100% scaling (WindowMetrics IconSpacing: 75px plus the text rows).
+  const cellW = iconSize === 96 ? 116 : 76;
+  const cellH = iconSize === 96 ? 140 : iconSize === 48 ? 100 : 76;
   const rows = Math.max(1, Math.floor((vh - TASKBAR_H - 8) / cellH));
 
   // Lay out: remembered cells first, then fill the free cells column by column.
@@ -150,8 +155,8 @@ export function DesktopShell({ active }: { active: boolean }) {
   );
 
   const cellAt = (x: number, y: number) => ({
-    c: Math.max(0, Math.floor((x - 4) / cellW)),
-    r: Math.max(0, Math.min(rows - 1, Math.floor((y - 4) / cellH))),
+    c: Math.max(0, Math.floor(x / cellW)),
+    r: Math.max(0, Math.min(rows - 1, Math.floor((y - 2) / cellH))),
   });
 
   const placeAt = (keys: string[], x: number, y: number) => {
@@ -229,7 +234,7 @@ export function DesktopShell({ active }: { active: boolean }) {
         .filter((it) => {
           const c = layout.get(it.key)!;
           const x = 4 + c.c * cellW;
-          const y = 4 + c.r * cellH;
+          const y = 2 + c.r * cellH;
           return x < rr && x + cellW > l && y < b && y + cellH > tp;
         })
         .map((it) => it.key),
@@ -324,6 +329,15 @@ export function DesktopShell({ active }: { active: boolean }) {
           setPos((cur) => ({ ...cur, [p]: c }));
         }),
         { sep: true },
+        ...(slides.length > 1
+          ? [
+              {
+                label: tr ? "Sonraki masaüstü arka planı" : "Next desktop background",
+                onClick: () => setPref("wallpaper", nextSlide(slides, wallpaper)),
+              },
+              { sep: true as const },
+            ]
+          : []),
         { label: t("ctx.resolution"), onClick: () => open({ kind: "app", app: "control", param: "display" }) },
         { label: t("ctx.personalize"), onClick: () => open({ kind: "app", app: "control", param: "personalize" }) },
       ],
@@ -370,7 +384,7 @@ export function DesktopShell({ active }: { active: boolean }) {
 
   return (
     <div className="w8-desktop" hidden={!active} style={{ "--frame": winColor } as React.CSSProperties}>
-      <Wallpaper value={wallpaper} className="w8-wallpaper" />
+      <DesktopBackground />
       <div
         ref={layer}
         className="w8-iconlayer"
@@ -397,13 +411,12 @@ export function DesktopShell({ active }: { active: boolean }) {
           items.map((it) => {
             const c = layout.get(it.key)!;
             const isSel = sel.includes(it.key);
-            const thumb = it.node?.kind === "img" && iconSize >= 48 ? it.node : null;
             return (
               <div
                 key={it.key}
                 data-dkey={it.path ?? it.key}
                 className={`w8-dicon size-${iconSize} ${isSel ? "sel" : ""} ${shellClipboard.get()?.cut && it.path && shellClipboard.get()!.paths.includes(it.path) ? "cut" : ""}`}
-                style={{ left: 4 + c.c * cellW, top: 4 + c.r * cellH, width: cellW - 4 }}
+                style={{ left: 4 + c.c * cellW, top: 2 + c.r * cellH, width: cellW }}
                 draggable={!renaming}
                 onDragStart={(e) => {
                   const paths = (isSel ? sel : [it.key]).filter((k) => !k.startsWith("::"));
@@ -441,33 +454,10 @@ export function DesktopShell({ active }: { active: boolean }) {
                 }}
               >
                 <span className="w8-dicon-img">
-                  {thumb?.art ? (
-                    <span className="w8-thumb">
-                      <CoverArt
-                        seed={thumb.art.seed}
-                        motif={thumb.art.motif}
-                        palette={thumb.art.palette}
-                        variant={thumb.art.variant}
-                      />
-                    </span>
-                  ) : thumb?.data ? (
-                    <span className="w8-thumb">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={thumb.data} alt="" />
-                    </span>
+                  {it.node && it.path ? (
+                    <FileIcon node={it.node} path={it.path} size={iconSize} />
                   ) : (
                     <ShellIcon name={it.icon} size={iconSize} />
-                  )}
-                  {it.shortcut && (
-                    <svg
-                      className="w8-lnk-arrow"
-                      viewBox="0 0 10 10"
-                      width={iconSize >= 48 ? 14 : 10}
-                      height={iconSize >= 48 ? 14 : 10}
-                    >
-                      <rect width="10" height="10" fill="#fff" stroke="#999" strokeWidth="0.6" />
-                      <path d="M2.5 7.5 7 3M4 3h3v3" fill="none" stroke="#1565c0" strokeWidth="1.3" />
-                    </svg>
                   )}
                 </span>
                 {renaming === it.path && it.path ? (
@@ -531,68 +521,5 @@ export function DesktopShell({ active }: { active: boolean }) {
       {network && <NetworkPane onClose={() => setNetwork(false)} />}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
     </div>
-  );
-}
-
-/** The Metro "Networks" pane that slides in from the right when the tray network icon is clicked. */
-function NetworkPane({ onClose }: { onClose: () => void }) {
-  const { lang } = useOS();
-  const tr = lang === "tr";
-  const [airplane, setAirplane] = useState(false);
-  const online = typeof navigator === "undefined" ? true : navigator.onLine;
-  return (
-    <>
-      <div className="pane-scrim" onClick={onClose} />
-      <aside className="w8-netpane">
-        <h2>{tr ? "Ağlar" : "Networks"}</h2>
-        <div className="w8-net-row">
-          <span>{tr ? "Uçak modu" : "Airplane mode"}</span>
-          <button
-            className={`w8-toggle ${airplane ? "on" : ""}`}
-            onClick={() => setAirplane((a) => !a)}
-            aria-pressed={airplane}
-          >
-            <i />
-          </button>
-          <small>{airplane ? (tr ? "Açık" : "On") : tr ? "Kapalı" : "Off"}</small>
-        </div>
-        <h3>{tr ? "Bağlantılar" : "Connections"}</h3>
-        {!airplane && (
-          <>
-            <div className="w8-net-item on">
-              <svg width="22" height="18" viewBox="0 0 18 16" fill="currentColor">
-                <rect x="1" y="11" width="3" height="4" />
-                <rect x="5" y="8" width="3" height="7" />
-                <rect x="9" y="5" width="3" height="10" />
-                <rect x="13" y="2" width="3" height="13" />
-              </svg>
-              <span>
-                {tr ? "Ev ağı" : "Home network"}
-                <small>
-                  {online ? (tr ? "Bağlı" : "Connected") : tr ? "İnternet erişimi yok" : "No Internet access"}
-                </small>
-              </span>
-            </div>
-            {["Kafe-WiFi", "TurkNet_5G", "DIRECT-HP-Yazıcı"].map((n, i) => (
-              <div key={n} className="w8-net-item">
-                <svg width="22" height="18" viewBox="0 0 18 16" fill="currentColor" opacity="0.8">
-                  {[0, 1, 2, 3].map((k) => (
-                    <rect
-                      key={k}
-                      x={1 + k * 4}
-                      y={11 - k * 3}
-                      width="3"
-                      height={4 + k * 3}
-                      opacity={k < 3 - (i % 3) ? 1 : 0.3}
-                    />
-                  ))}
-                </svg>
-                <span>{n}</span>
-              </div>
-            ))}
-          </>
-        )}
-      </aside>
-    </>
   );
 }

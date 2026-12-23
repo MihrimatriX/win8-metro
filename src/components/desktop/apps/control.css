@@ -23,21 +23,17 @@
 .cp-up {
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  color: #1c5fa8;
-  font-size: 15px;
-}
-.cp-up {
-  border-radius: 2px;
-  color: #333;
+  display: grid;
+  place-items: center;
+  color: #4a4a4a;
 }
 .cp-nav:hover:not(:disabled),
 .cp-up:hover:not(:disabled) {
-  background: var(--hover-bg);
+  color: #1979ca;
 }
 .cp-nav:disabled,
 .cp-up:disabled {
-  color: #bbb;
+  color: #c4c4c4;
 }
 .cp-addr {
   flex: 1;
@@ -328,17 +324,49 @@
   background: #cce8ff;
   border-color: #99d1ff;
 }
-.cp-theme-art {
+.cp-theme-fan {
   position: relative;
+  display: block;
+  width: 126px;
+  height: 86px;
+}
+.cp-theme-fan > span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
   width: 126px;
   height: 80px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  border: 1px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
-.cp-theme-bar {
-  width: 126px;
-  height: 6px;
-  margin-top: -4px;
+/* Themes with several pictures: the later ones look out from behind, up and to the right. */
+.cp-theme-fan:is(.n2, .n3) > span {
+  width: 110px;
+  height: 70px;
+}
+.cp-theme-fan:is(.n2, .n3) > span:nth-last-of-type(2) {
+  transform: translate(8px, -8px);
+}
+.cp-theme-fan.n3 > span:nth-last-of-type(3) {
+  transform: translate(16px, -16px);
+}
+.cp-theme-fan > i {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  width: 24px;
+  height: 18px;
+  border: 1px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.cp-theme-art,
+.cp-mini-art,
+.cp-wall-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .cp-bottom {
   display: flex;
@@ -381,9 +409,65 @@
   border: 1px solid #d9d9d9;
   min-height: 120px;
 }
+.cp-walls section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.cp-walls h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: #1e3287;
+}
+.cp-walls h3::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #e2e2e2;
+}
+.cp-wall-top,
+.cp-wall-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.cp-wall-opts {
+  gap: 10px 32px;
+  margin-top: 12px;
+}
+.cp-wall-opts label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .cp-wall {
+  position: relative;
   padding: 3px;
   border: 1px solid transparent;
+}
+.cp-wall > button {
+  display: block;
+  width: 120px;
+  height: 75px;
+  overflow: hidden;
+}
+.cp-wall > input {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  margin: 0;
+  opacity: 0;
+}
+.cp-wall:hover > input,
+.cp-wall.on > input,
+.cp-wall > input:focus-visible {
+  opacity: 1;
 }
 .cp-wall:hover {
   background: var(--hover-bg);
@@ -391,13 +475,6 @@
 .cp-wall.on {
   background: #cce8ff;
   border-color: #99d1ff;
-}
-.cp-wall-art {
-  position: relative;
-  display: block;
-  width: 120px;
-  height: 75px;
-  overflow: hidden;
 }
 .cp-swatches {
   display: flex;

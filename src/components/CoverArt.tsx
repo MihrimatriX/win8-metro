@@ -1,7 +1,9 @@
 "use client";
-/** Procedural key art: every project gets a deterministic SVG scene from its palette and motif. */
+/** Cover art: a picture from public/photos where there is one, otherwise a deterministic SVG scene from palette and motif. */
 import { useId, type ReactElement } from "react";
+import { artPhoto, photoUrl } from "@/lib/photos";
 import type { Motif } from "@/lib/types";
+import { Skyline } from "./WinArt";
 
 function rng(seed: string) {
   let h = 2166136261;
@@ -22,9 +24,41 @@ type Props = {
   variant?: number;
   className?: string;
   animated?: boolean;
+  /** Thumbnail: load the small file. */
+  small?: boolean;
 };
 
-export function CoverArt({ seed, motif, palette, variant = 0, className, animated }: Props) {
+/** Variants reuse the scene but frame a different part of it, like screenshots from the same game. */
+function frame(seed: string, variant: number) {
+  if (!variant) return "0 0 160 90";
+  const zr = rng(`${seed}:frame:${variant}`);
+  const z = 1.35 + zr() * 0.9;
+  const w = 160 / z;
+  const h = 90 / z;
+  return `${((160 - w) * zr()).toFixed(1)} ${((90 - h) * zr()).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+}
+
+export function CoverArt(p: Props) {
+  const photo = artPhoto(p);
+  if (photo)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- static export; the files are already sized
+      <img
+        className={`art-img ${p.className ?? ""}`}
+        src={photoUrl(photo, p.small)}
+        alt=""
+        loading={p.small ? "lazy" : undefined}
+        decoding="async"
+        draggable={false}
+        style={{ backgroundColor: p.palette[1] }}
+      />
+    );
+  const viewBox = frame(p.seed, p.variant ?? 0);
+  if (p.motif === "skyline") return <Skyline className={p.className} viewBox={viewBox} />;
+  return <Scene {...p} viewBox={viewBox} />;
+}
+
+function Scene({ seed, motif, palette, variant = 0, className, animated, viewBox }: Props & { viewBox: string }) {
   const uid = useId().replace(/[:«»]/g, "");
   const r = rng(`${seed}:${variant}`);
   const [bg, mid, acc] = palette;
@@ -311,15 +345,6 @@ export function CoverArt({ seed, motif, palette, variant = 0, className, animate
     }
   }
 
-  // Variants reuse the scene but frame a different part of it, like screenshots from the same game.
-  let viewBox = "0 0 160 90";
-  if (variant) {
-    const zr = rng(`${seed}:frame:${variant}`);
-    const z = 1.35 + zr() * 0.9;
-    const w = 160 / z;
-    const h = 90 / z;
-    viewBox = `${((160 - w) * zr()).toFixed(1)} ${((90 - h) * zr()).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
-  }
   return (
     <svg className={className} viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>

@@ -847,7 +847,7 @@ export default function CalcApp() {
   ];
 
   const text = E.err ? L(ERR[E.err]) : E.display(grp);
-  const width = mode === "sci" ? 380 : 178;
+  const width = mode === "sci" ? 430 : 203;
   const size = Math.max(11, Math.min(E.err ? 17 : 23, width / (text.length * 0.56)));
   // The history line: the expression so far, plus the function that made the current value ("9 + sqrt(16)").
   const hist = E.curExpr ? [...E.hist, E.curExpr] : E.hist;

@@ -5,6 +5,8 @@ import { t, type Key } from "./i18n";
 import {
   APPS,
   COLORS,
+  DEFAULT_COLOR,
+  OLD_COLORS,
   PATTERNS,
   VISITOR_ACHIEVEMENTS,
   app,
@@ -17,13 +19,16 @@ import {
 } from "./model";
 import { wm } from "./wm";
 import { sound } from "./sound";
+import { ALLOW_ALL, setPrivacy, type Privacy } from "./privacy";
 import type { L, Lang } from "./types";
-import { projects } from "@/content/portfolio";
 
 export type Phase = "off" | "boot" | "lock" | "login" | "welcome" | "os" | "power";
 export type User = "owner" | "guest";
-export type View = { kind: "start" } | { kind: "apps" } | { kind: "app"; app: AppId; param?: string };
-export type Charm = null | "bar" | "search" | "share" | "devices" | "settings" | "personalize" | "power";
+export type AppView = { kind: "app"; app: AppId; param?: string };
+export type View = { kind: "start" } | { kind: "apps" } | AppView;
+/** A Store app holding one side of the screen next to the current view; `size` is its share of the width. */
+export type Snap = { view: AppView; side: "left" | "right"; size: number };
+export type Charm = null | "bar" | "search" | "share" | "devices" | "settings" | "personalize" | "tiles" | "network";
 export type Toast = {
   id: number;
   title: string;
@@ -32,12 +37,33 @@ export type Toast = {
   icon: IconName;
   at: number;
   action?: View;
+  /** How long it stays on screen (default 6.5 s). */
+  stay?: number;
+  /** Buttons under the text (an alarm's Snooze and Dismiss); each one also closes the toast. */
+  buttons?: { label: string; run: () => void }[];
+  /** Runs once when the toast goes away, whichever way. */
+  onClose?: () => void;
 };
 export type PowerAction = "shutdown" | "restart" | "signout" | "sleep";
 
 type Prefs = {
   lang: Lang;
+  /** Start background and accent color, both indexes into COLORS (8.1 lets you pick them separately). */
   color: number;
+  accent: number;
+  /** Which palette `color` refers to; missing on preferences saved before the Windows 8 palette. */
+  palette?: 2;
+  /** Tiles pane: smaller tiles, so one more row fits. */
+  moreTiles: boolean;
+  /** Screen brightness, 20–100. */
+  brightness: number;
+  /** Hide toast notifications until this time (Settings charm → Notifications). */
+  quietUntil: number;
+  /** PC settings → Corners and edges. */
+  cornerSwitch: boolean;
+  cornerCharms: boolean;
+  /** PC settings → Privacy: which sensors apps may use. */
+  privacy: Privacy;
   pattern: Pattern;
   lockImage: string;
   sfx: boolean;
@@ -46,6 +72,11 @@ type Prefs = {
   tiles: TileState[];
   /** Desktop background: a file path under C:\Windows\Web\Wallpaper, a picture path, or "color:#hex". */
   wallpaper: string;
+  /** The pictures of the desktop slide show; it runs with two or more. */
+  slides: string[];
+  /** Minutes between two pictures of the slide show. */
+  slideEvery: number;
+  wallFit: WallFit;
   /** Window frame / taskbar color (Personalization → Color). */
   winColor: string;
   showDesktopIcons: boolean;
@@ -53,17 +84,31 @@ type Prefs = {
   groupNames: Record<string, string>;
 };
 
+/** Picture position of the desktop background. */
+export type WallFit = "fill" | "fit" | "stretch" | "center";
+
 const DEFAULT_PREFS: Prefs = {
   lang: "tr",
-  color: 0,
+  color: DEFAULT_COLOR,
+  accent: DEFAULT_COLOR,
+  palette: 2,
+  moreTiles: false,
+  brightness: 100,
+  quietUntil: 0,
+  cornerSwitch: true,
+  cornerCharms: true,
+  privacy: ALLOW_ALL,
   pattern: "waves",
-  lockImage: projects[0]?.id ?? "",
+  lockImage: "skyline",
   sfx: true,
   motion: "full",
   phoneTheme: "dark",
   tiles: defaultTiles(),
   wallpaper: "C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg",
-  winColor: "#6aa9e9",
+  slides: [],
+  slideEvery: 30,
+  wallFit: "fill",
+  winColor: "#6badf6",
   showDesktopIcons: true,
   groupNames: {},
 };
@@ -96,6 +141,13 @@ function mergeTiles(stored: TileState[] | undefined): TileState[] {
   return [...kept, ...defaults.filter((d) => !have.has(d.key))];
 }
 
+/** Bring preferences saved by an older version up to date. */
+function migrate(p: Partial<Prefs>): Partial<Prefs> {
+  if (p.palette === 2 || p.color === undefined) return p;
+  const color = OLD_COLORS[p.color] ?? DEFAULT_COLOR;
+  return { ...p, color, accent: color, palette: 2 };
+}
+
 type OS = Prefs & {
   t: (k: Key) => string;
   phase: Phase;
@@ -112,6 +164,14 @@ type OS = Prefs & {
   back: () => void;
   canBack: boolean;
   recent: View[];
+  snap: Snap | null;
+  setSnap: (s: Snap | null) => void;
+  /** Put an app on one side; whatever else is open takes the other. */
+  snapApp: (v: AppView, side: Snap["side"]) => void;
+  /** Close the main side and give the snapped app the whole screen. */
+  unsnapMain: () => void;
+  /** Store apps that have shown their splash screen already; coming back to them skips it. */
+  running: Set<AppId>;
   charm: Charm;
   setCharm: (c: Charm) => void;
   toasts: Toast[];
@@ -131,6 +191,9 @@ type OS = Prefs & {
   openedProjects: Set<string>;
   readArticles: Set<string>;
   sessionStart: number;
+  /** What was typed on Start before the Search pane existed; the pane starts with it. */
+  searchSeed: string;
+  startSearch: (seed: string) => void;
 };
 
 const Ctx = createContext<OS | null>(null);
@@ -150,7 +213,10 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const [firstRun, setFirstRun] = useState(true);
   const [stack, setStack] = useState<View[]>([{ kind: "start" }]);
   const [recent, setRecent] = useState<View[]>([]);
+  const [snap, setSnap] = useState<Snap | null>(null);
+  const [running] = useState(() => new Set<AppId>());
   const [charm, setCharmState] = useState<Charm>(null);
+  const [searchSeed, setSearchSeed] = useState("");
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [notifications, setNotifications] = useState<Toast[]>([]);
   const [earned, setEarned] = useState<Record<string, number>>({});
@@ -161,13 +227,22 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const [openedProjects] = useState(() => new Set<string>());
   const [readArticles] = useState(() => new Set<string>());
   const toastId = useRef(1);
+  const closers = useRef(new Map<number, () => void>());
+  // Toasts go away in several ways (closed, timed out, pushed out by newer ones); their onClose runs here for all.
+  useEffect(() => {
+    for (const [id, done] of closers.current)
+      if (!toasts.some((x) => x.id === id)) {
+        closers.current.delete(id);
+        done();
+      }
+  }, [toasts]);
   const deepLink = useRef<{ id: AppId; param?: string } | null>(null);
   // Mirrors `earned` synchronously so back-to-back earn() calls see each other.
   const earnedRef = useRef(earned);
 
   // Load what this browser remembers.
   useEffect(() => {
-    const stored = load<Partial<Prefs>>("prefs", {});
+    const stored = migrate(load<Partial<Prefs>>("prefs", {}));
     const lang: Lang = stored.lang ?? (navigator.language?.toLowerCase().startsWith("tr") ? "tr" : "en");
     setPrefs({ ...DEFAULT_PREFS, ...stored, lang, tiles: mergeTiles(stored.tiles) });
     setEarned((earnedRef.current = load("earned", {})));
@@ -191,17 +266,17 @@ export function OSProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     sound.sfx = prefs.sfx;
   }, [prefs.sfx]);
+  useEffect(() => setPrivacy(prefs.privacy), [prefs.privacy]);
 
   // Expose colors and modes to CSS.
   useEffect(() => {
     const el = document.documentElement;
-    const c = COLORS[prefs.color] ?? COLORS[0];
-    el.style.setProperty("--start-bg", c.bg);
-    el.style.setProperty("--accent", c.accent);
+    el.style.setProperty("--start-bg", (COLORS[prefs.color] ?? COLORS[DEFAULT_COLOR]).bg);
+    el.style.setProperty("--accent", (COLORS[prefs.accent] ?? COLORS[DEFAULT_COLOR]).accent);
     el.lang = prefs.lang;
     el.dataset.motion = prefs.motion;
     el.dataset.phoneTheme = prefs.phoneTheme;
-  }, [prefs.color, prefs.lang, prefs.motion, prefs.phoneTheme]);
+  }, [prefs.color, prefs.accent, prefs.lang, prefs.motion, prefs.phoneTheme]);
 
   // Phone layout below 700px, or a small touch screen in either orientation.
   useEffect(() => {
@@ -217,12 +292,22 @@ export function OSProvider({ children }: { children: ReactNode }) {
 
   const tr = useCallback((k: Key) => t(prefs.lang, k), [prefs.lang]);
 
+  // toast() is called from timers, so it reads the "hide notifications" time through a ref.
+  const quiet = useRef(0);
+  useEffect(() => {
+    quiet.current = prefs.quietUntil;
+  }, [prefs.quietUntil]);
+
   const toast = useCallback((input: Omit<Toast, "id" | "at">) => {
     const item: Toast = { ...input, id: toastId.current++, at: Date.now() };
-    setToasts((list) => [...list.slice(-2), item]);
     setNotifications((list) => [item, ...list].slice(0, 20));
-    sound.notify();
-    window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== item.id)), 6500);
+    // Alarms come through during quiet hours, and they bring their own sound.
+    const urgent = !!item.buttons;
+    if (quiet.current > item.at && !urgent) return;
+    if (item.onClose) closers.current.set(item.id, item.onClose);
+    setToasts((list) => [...list.slice(-2), item]);
+    if (!urgent) sound.notify();
+    window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== item.id)), item.stay ?? 6500);
   }, []);
 
   const earn = useCallback(
@@ -290,12 +375,14 @@ export function OSProvider({ children }: { children: ReactNode }) {
           else setPhase("lock");
           setStack([{ kind: "start" }]);
           setRecent([]);
+          setSnap(null);
+          running.clear();
           wm.closeAll();
         },
         a === "signout" ? 1600 : 2600,
       );
     },
-    [setPhase],
+    [setPhase, running],
   );
 
   const open = useCallback(
@@ -317,6 +404,9 @@ export function OSProvider({ children }: { children: ReactNode }) {
           if (readArticles.size >= 2) earn("bookworm");
         }
         if (v.app === "desktop") earn("desktop");
+        // Opening the snapped app itself brings it back to full screen.
+        const id = v.app;
+        setSnap((s) => (s?.view.app === id ? null : s));
         setRecent((r) => [v, ...r.filter((x) => !(x.kind === "app" && x.app === v.app))].slice(0, 6));
       }
       setStack((s) => {
@@ -332,11 +422,43 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const openApp = useCallback((id: AppId, param?: string) => open({ kind: "app", app: id, param }), [open]);
 
   /** Really close an app (drag from the top, or the title bar's X): it leaves the switcher too, not just the back stack. */
-  const closeApp = useCallback((id: AppId) => {
-    setRecent((r) => r.filter((x) => !(x.kind === "app" && x.app === id)));
-    setStack([{ kind: "start" }]);
-    setCharmState(null);
-  }, []);
+  const closeApp = useCallback(
+    (id: AppId) => {
+      running.delete(id);
+      setRecent((r) => r.filter((x) => !(x.kind === "app" && x.app === id)));
+      setStack(snap && snap.view.app !== id ? [{ kind: "start" }, snap.view] : [{ kind: "start" }]);
+      setSnap(null);
+      setCharmState(null);
+    },
+    [running, snap],
+  );
+
+  const view = stack[stack.length - 1];
+  const snapApp = useCallback(
+    (v: AppView, side: Snap["side"]) => {
+      setCharmState(null);
+      if (snap?.view.app === v.app) return setSnap({ ...snap, side });
+      const isOther = (x: View): x is AppView => x.kind === "app" && x.app !== v.app;
+      const other = isOther(view) ? view : recent.find(isOther);
+      const home: View = { kind: "start" };
+      if (v.app === "desktop") {
+        // There is one desktop and it always is the main side, so its neighbour gets snapped instead.
+        if (!other) return;
+        setSnap({ view: other, side: side === "left" ? "right" : "left", size: 0.5 });
+        setStack([home, v]);
+        return;
+      }
+      setSnap({ view: v, side, size: 0.5 });
+      // With nothing else open, Start comes up to pick the app for the other side.
+      setStack(other ? [home, other] : [home]);
+    },
+    [snap, view, recent],
+  );
+  const unsnapMain = useCallback(() => {
+    if (!snap) return;
+    setStack([{ kind: "start" }, snap.view]);
+    setSnap(null);
+  }, [snap]);
 
   const back = useCallback(() => {
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
@@ -346,7 +468,16 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const setCharm = useCallback(
     (c: Charm) => {
       setCharmState(c);
+      if (c !== "search") setSearchSeed("");
       if (c) earn("charms");
+    },
+    [earn],
+  );
+  const startSearch = useCallback(
+    (seed: string) => {
+      setSearchSeed((s) => s + seed);
+      setCharmState("search");
+      earn("charms");
     },
     [earn],
   );
@@ -354,7 +485,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const setPref = useCallback(
     <K extends keyof Prefs>(k: K, v: Prefs[K]) => {
       setPrefs((p) => ({ ...p, [k]: v }));
-      if (k === "color" || k === "pattern") earn("painter");
+      if (k === "color" || k === "accent" || k === "pattern") earn("painter");
     },
     [earn],
   );
@@ -400,7 +531,12 @@ export function OSProvider({ children }: { children: ReactNode }) {
       user,
       signIn,
       firstRun,
-      view: stack[stack.length - 1],
+      view,
+      snap,
+      setSnap,
+      snapApp,
+      unsnapMain,
+      running,
       open,
       openApp,
       closeApp,
@@ -426,6 +562,8 @@ export function OSProvider({ children }: { children: ReactNode }) {
       openedProjects,
       readArticles,
       sessionStart,
+      searchSeed,
+      startSearch,
     }),
     [
       prefs,
@@ -437,6 +575,11 @@ export function OSProvider({ children }: { children: ReactNode }) {
       user,
       signIn,
       firstRun,
+      view,
+      snap,
+      snapApp,
+      unsnapMain,
+      running,
       stack,
       open,
       openApp,
@@ -460,6 +603,8 @@ export function OSProvider({ children }: { children: ReactNode }) {
       openedProjects,
       readArticles,
       sessionStart,
+      searchSeed,
+      startSearch,
     ],
   );
 
@@ -488,7 +633,7 @@ export function useOpenLink() {
   return (url: string | undefined) => {
     if (!url || url === "#") {
       sound.error();
-      toast({ title: tr("placeholderLink"), body: "content/portfolio.ts", color: "#555", icon: "link" });
+      toast({ title: tr("placeholderLink"), body: "src/content/portfolio.ts", color: "#555", icon: "link" });
       return;
     }
     if (url.startsWith("mailto:")) window.location.href = url;
@@ -498,3 +643,30 @@ export function useOpenLink() {
 
 export const ALL_APPS = APPS;
 export const ALL_PATTERNS = PATTERNS;
+
+/**
+ * The OS as the snapped app sees it: its own pages and back stack. Anything else it opens (another app, Start) goes to
+ * the main side.
+ */
+export function SideOS({ children }: { children: ReactNode }) {
+  const os = useOS();
+  const [stack, setStack] = useState<AppView[]>(() => (os.snap ? [os.snap.view] : []));
+  const top = stack[stack.length - 1];
+  const open = (v: View) => {
+    if (v.kind === "app" && v.app === top.app) setStack((s) => [...s, v]);
+    else os.open(v);
+  };
+  const value: OS = {
+    ...os,
+    view: top,
+    canBack: stack.length > 1,
+    open,
+    openApp: (id, param) => open({ kind: "app", app: id, param }),
+    back: () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : os.open({ kind: "start" })),
+    closeApp: (id) => {
+      os.running.delete(id);
+      os.setSnap(null);
+    },
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

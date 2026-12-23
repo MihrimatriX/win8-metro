@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { L, Lang } from "./types";
 
+import { requireSensor } from "./privacy";
+
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 type Entry<T> = { at: number; data: T };
@@ -25,6 +27,18 @@ function write<T>(key: string, data: T) {
   } catch {
     /* storage full or blocked: the data still shows, it just isn't cached */
   }
+}
+
+/** Forget everything the live tiles show (Settings charm → Tiles → Clear); they fetch afresh on the next visit. */
+export function clearLive() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("w8.live."))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* nothing stored */
+  }
+  listeners.forEach((set) => set.forEach((f) => f()));
 }
 
 // One in-flight request per key, shared by an app and its tile.
@@ -91,7 +105,7 @@ async function getJSON<T>(url: string): Promise<T> {
 }
 
 /** A tiny pub/sub for a small persisted setting (the chosen weather place). */
-function usePersisted<T>(key: string, fallback: T) {
+export function usePersisted<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(fallback);
   useEffect(() => {
     const load = () => {
@@ -243,6 +257,7 @@ export async function searchPlaces(name: string, lang: string): Promise<Place[]>
 export function locateMe(): Promise<Place> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("unsupported"));
+    requireSensor("location");
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ name: "", lat: pos.coords.latitude, lon: pos.coords.longitude, mine: true }),
       reject,
@@ -317,6 +332,7 @@ export function useNews(section: "news" | "sports" = "news") {
 }
 
 // ---------------------------------------------------------------- Exchange rates (Frankfurter, ECB data)
+// api.frankfurter.app now redirects here without CORS headers, which browsers refuse to follow.
 
 export const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "JPY"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -327,7 +343,7 @@ export type Rates = { days: { date: string; tl: Record<Currency, number> }[] };
 async function loadRates(): Promise<Rates> {
   const start = new Date(Date.now() - 92 * 86_400_000).toISOString().slice(0, 10);
   const r = await getJSON<{ rates: Record<string, Record<string, number>> }>(
-    `https://api.frankfurter.app/${start}..?base=EUR&symbols=TRY,${CURRENCIES.filter((c) => c !== "EUR").join(",")}`,
+    `https://api.frankfurter.dev/v1/${start}..?base=EUR&symbols=TRY,${CURRENCIES.filter((c) => c !== "EUR").join(",")}`,
   );
   const days = Object.entries(r.rates)
     .sort(([a], [b]) => a.localeCompare(b))

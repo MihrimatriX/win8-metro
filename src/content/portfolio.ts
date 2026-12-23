@@ -17,6 +17,7 @@ export const projects: Project[] = [
     status: "live",
     palette: ["#07060f", "#3b1d8f", "#a78bfa"],
     motif: "orbit",
+    icon: "p-blog",
     logo: { font: "space", caps: true, gradient: ["#ffffff", "#c4b5fd"] },
     description: {
       tr: "Yazılar, eğitim serileri ve portfolyonun tek çatıda buluştuğu iki dilli blog. Açılışta 3D sahne, özel imleç, perde geçişleri ve pürüzsüz kaydırma var; zayıf cihazlarda kendini sadeleştiriyor.",
@@ -82,6 +83,7 @@ export const projects: Project[] = [
     status: "dev",
     palette: ["#020617", "#0b3a8a", "#38bdf8"],
     motif: "rings",
+    icon: "p-console",
     logo: { font: "orbitron", caps: true, gradient: ["#e0f2fe", "#38bdf8"] },
     description: {
       tr: "Projeleri bir oyun konsolunun ana ekranı gibi sergileyen portfolyo. Klavye, fare, dokunmatik ve oyun kumandasıyla gezilir; sesler tarayıcıda sentezleniyor.",
@@ -138,6 +140,7 @@ export const projects: Project[] = [
     status: "dev",
     palette: ["#0b0a24", "#2a1a7a", "#22d3ee"],
     motif: "city",
+    icon: "p-metro",
     logo: { font: "sans" },
     description: {
       tr: "Projeleri canlı kutucuklarla dolu bir Metro Başlangıç ekranında sergileyen portfolyo. Kilit ekranı, oturum açma, charm çubuğu, masaüstü ve telefonda ayrı bir arayüz; hepsi tarayıcıda.",
@@ -194,6 +197,7 @@ export const projects: Project[] = [
     status: "live",
     palette: ["#12021f", "#7e1d74", "#fb7185"],
     motif: "grid",
+    icon: "p-drift",
     logo: { font: "righteous", caps: true, gradient: ["#fde68a", "#fb7185"] },
     description: {
       tr: "Sentwave estetiğinde, sonsuz bir yolda akan tek tuşlu yarış oyunu. Prosedürel yol, 60 FPS mobil hedefi ve çevrimiçi skor tablosu.",
@@ -248,6 +252,7 @@ export const projects: Project[] = [
     status: "live",
     palette: ["#03140f", "#0f5132", "#34d399"],
     motif: "circuit",
+    icon: "p-atlas",
     logo: { font: "bebas", caps: true },
     description: {
       tr: "Şehir verilerini canlı bir haritada birleştiren panel. Milyonlarca noktayı akıcı çizen WebGL katmanı ve zaman kaydırıcısı.",
@@ -292,6 +297,7 @@ export const projects: Project[] = [
     status: "archived",
     palette: ["#0a0a14", "#1e3a8a", "#f472b6"],
     motif: "waves",
+    icon: "p-echo",
     logo: { font: "playfair", gradient: ["#fbcfe8", "#93c5fd"] },
     description: {
       tr: "Sesli mesaj ve dosya paylaşımı olan şifreli sohbet uygulaması. WebSocket altyapısı ve çevrimdışı kuyruk.",
@@ -342,6 +348,7 @@ export const projects: Project[] = [
     status: "live",
     palette: ["#1a0d05", "#9a3412", "#fdba74"],
     motif: "dunes",
+    icon: "p-dune",
     logo: { font: "orbitron", caps: true, gradient: ["#fff7ed", "#fdba74"] },
     description: {
       tr: "Pencereleri, dosya sistemi ve terminaliyle tarayıcıda çalışan küçük bir işletim sistemi. Eski portfolyomun ana ekranıydı.",
@@ -386,6 +393,7 @@ export const projects: Project[] = [
     status: "dev",
     palette: ["#050816", "#4c1d95", "#22d3ee"],
     motif: "shards",
+    icon: "p-shard",
     logo: { font: "space", caps: true, gradient: ["#a5f3fc", "#c084fc"] },
     description: {
       tr: "Metinden görsel üreten ve sonuçları katman katman düzenlemeye izin veren stüdyo. Akış halinde önizleme ve paylaşılabilir galeri.",

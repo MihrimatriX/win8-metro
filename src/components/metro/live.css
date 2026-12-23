@@ -298,6 +298,7 @@
 }
 .lt-fx .up,
 .lt-fx .down {
+  color: #fff;
   font-size: 12px;
   min-width: 58px;
   text-align: right;
@@ -319,4 +320,22 @@
 .lt-fx-one .up,
 .lt-fx-one .down {
   text-align: left;
+}
+
+/* ----- photo behind the current weather ----- */
+.wx-photo {
+  position: absolute;
+  inset: 0;
+  animation: fade-in 0.8s ease;
+}
+.wx-photo + .wx-now::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -45vh -40px -40px -120px;
+  background: linear-gradient(transparent, rgba(8, 20, 40, 0.45) 45%, rgba(8, 20, 40, 0.75));
+}
+.wx-photo + .wx-now {
+  z-index: 0;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }

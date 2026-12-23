@@ -11,8 +11,20 @@ import { createPortal } from "react-dom";
 import { useOS } from "@/lib/os";
 import { fs, basename, dirname, normalize, KNOWN, type ArtSpec } from "@/lib/fs";
 import { wm } from "@/lib/wm";
+import { artPhoto, photoUrl } from "@/lib/photos";
 import { CoverArt } from "../../CoverArt";
-import { Ribbon, Btn, useWindow, useWinKeys, useCloseGuard, type MenuItem, type RibbonTab } from "../ui";
+import { RibbonGlyph } from "./ribbonGlyphs";
+import {
+  Ribbon,
+  RibbonHelp,
+  QuickBar,
+  Btn,
+  useWindow,
+  useWinKeys,
+  useCloseGuard,
+  type MenuItem,
+  type RibbonTab,
+} from "../ui";
 import { fileDialog, msgBox, openDialog, type FileFilter } from "../dialogs";
 import { askSave, printHtml } from "./Notepad";
 import "./paint.css";
@@ -300,8 +312,6 @@ const IC = {
   zoomOut: sv(32, <><circle cx="13" cy="13" r="9" fill="#dff0ff" stroke="#555" strokeWidth="2" /><path d="M20 20l8 8" stroke="#555" strokeWidth="4" /><path d="M9 13h8" stroke="#c42b1c" strokeWidth="2.4" /></>),
   zoom100: sv(32, <><rect x="3.5" y="5.5" width="25" height="21" fill="#fff" stroke="#7a8ea8" /><text x="16" y="21" textAnchor="middle" fontSize="11" fill="#3a62a7" fontWeight="bold">100</text></>),
   full: sv(32, <><rect x="2.5" y="4.5" width="27" height="19" fill="#3a8ee6" stroke="#333" /><path d="M12 28h8M16 24v4" stroke="#333" strokeWidth="2" /></>),
-  undo: sv(16, <path d="M5 4 2 7l3 3M2.5 7H10a4 4 0 0 1 0 8H7" fill="none" stroke="#3a62a7" strokeWidth="1.6" />),
-  redo: sv(16, <path d="M11 4l3 3-3 3M13.5 7H6a4 4 0 0 0 0 8h3" fill="none" stroke="#3a62a7" strokeWidth="1.6" />),
   opaque: sv(32, <><rect x="4.5" y="6.5" width="23" height="19" fill="#fff" stroke="#555" /><text x="16" y="22" textAnchor="middle" fontSize="15" fill="#000">A</text></>),
   transparent: sv(32, <><path d="M4.5 6.5h23v19h-23z" fill="none" stroke="#555" strokeDasharray="2 2" /><text x="16" y="22" textAnchor="middle" fontSize="15" fill="#000">A</text></>),
 };
@@ -368,6 +378,8 @@ export default function PaintApp() {
   const ta = useRef<HTMLTextAreaElement>(null);
   const artBox = useRef<HTMLDivElement>(null);
   const colorIn = useRef<HTMLInputElement>(null);
+  /** The ribbon is minimized to its tabs. */
+  const [slim, setSlim] = useState(false);
   const undo = useRef<ImageData[]>([]);
   const redo = useRef<ImageData[]>([]);
   const back = useRef<Tool>("pencil");
@@ -597,10 +609,11 @@ export default function PaintApp() {
     setDirty(false);
     setPending(null);
   });
-  // Load an opened picture; procedural art is serialized from a hidden CoverArt and rasterized.
+  // Load an opened picture; art without a picture file is serialized from a hidden CoverArt and rasterized.
   useEffect(() => {
     if (!pending) return;
-    let src = pending.data;
+    const file = pending.art && artPhoto(pending.art);
+    let src = pending.data ?? (file ? photoUrl(file) : undefined);
     if (!src) {
       const svg = artBox.current?.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
       if (!svg) return;
@@ -1340,25 +1353,6 @@ export default function PaintApp() {
     ],
   };
 
-  const qat = (
-    <span className="pt-qat">
-      <button
-        title={L("Geri al (Ctrl+Z)", "Undo (Ctrl+Z)")}
-        disabled={!hist.u}
-        onClick={() => restore(undo.current, redo.current)}
-      >
-        {IC.undo}
-      </button>
-      <button
-        title={L("Yinele (Ctrl+Y)", "Redo (Ctrl+Y)")}
-        disabled={!hist.r}
-        onClick={() => restore(redo.current, undo.current)}
-      >
-        {IC.redo}
-      </button>
-    </span>
-  );
-
   // ---------- render ----------
 
   const marquee = band ?? sel;
@@ -1367,13 +1361,45 @@ export default function PaintApp() {
 
   return (
     <div className="pt" onContextMenu={(e) => e.preventDefault()}>
+      <QuickBar
+        name="paint"
+        slim={slim}
+        onSlim={setSlim}
+        items={[
+          {
+            id: "save",
+            label: L("Kaydet", "Save"),
+            keys: "Ctrl+S",
+            icon: <RibbonGlyph name="save" />,
+            onClick: () => void save(),
+          },
+          {
+            id: "undo",
+            label: L("Geri al", "Undo"),
+            keys: "Ctrl+Z",
+            icon: <RibbonGlyph name="undo" />,
+            disabled: !hist.u,
+            onClick: () => restore(undo.current, redo.current),
+          },
+          {
+            id: "redo",
+            label: L("Yinele", "Redo"),
+            keys: "Ctrl+Y",
+            icon: <RibbonGlyph name="redo" />,
+            disabled: !hist.r,
+            onClick: () => restore(redo.current, undo.current),
+          },
+        ]}
+      />
       <Ribbon
         key={text ? "text" : "main"}
         initial={text ? "text" : "home"}
         tabs={text ? [home, view, textTab] : [home, view]}
         fileLabel={L("Dosya", "File")}
         fileMenu={fileMenu}
-        right={qat}
+        collapsed={slim}
+        onCollapse={setSlim}
+        right={<RibbonHelp query={{ tr: "windows 8.1 paint yardım", en: "get help with paint in windows 8.1" }} />}
       />
       <div className="pt-work" ref={work}>
         <div className="pt-pad">

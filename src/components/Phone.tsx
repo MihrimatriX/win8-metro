@@ -224,7 +224,7 @@ function PhoneAppList({ onSearch }: { onSearch: () => void }) {
           {list.map(({ k, m }) => (
             <button key={k} className="papps-item" onClick={() => launch(m)}>
               <span className="papps-icon" style={{ background: k.startsWith("app:") ? "var(--accent)" : m.color }}>
-                <Icon name={m.icon} size={24} />
+                <Icon name={m.icon} size={36} />
               </span>
               <span>{m.title}</span>
             </button>
@@ -286,7 +286,7 @@ function PhoneSearch({ onClose }: { onClose: () => void }) {
           >
             <span className="search-hit-icon" style={{ background: h.color }}>
               {h.art ? (
-                <CoverArt seed={h.art.seed} motif={h.art.motif} palette={h.art.palette} />
+                <CoverArt seed={h.art.seed} motif={h.art.motif} palette={h.art.palette} small />
               ) : (
                 <Icon name={h.icon} size={20} />
               )}

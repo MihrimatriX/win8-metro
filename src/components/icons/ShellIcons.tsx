@@ -8,7 +8,7 @@
  */
 import { useId, type ReactNode } from "react";
 import type { ShellIconName } from "@/lib/model";
-import { WIN_PANES } from "../Icons";
+import { WIN_PANES } from "./logos";
 
 /** Drawing context handed to every drawer. */
 type Ctx = {
@@ -119,41 +119,68 @@ function winLogo(x: number, y: number, s: number, fill: string) {
   );
 }
 
-/** Manila folder. `inner` replaces the paper sheets (library folders), `over` is drawn on top. */
-function folder(c: Ctx, opt: { inner?: ReactNode; over?: ReactNode; open?: boolean } = {}) {
-  const back = "M4.5 9H16.5L19.5 12H43.5Q45 12 45 13.5V40.5Q45 42 43.5 42H4.5Q3 42 3 40.5V10.5Q3 9 4.5 9Z";
-  const front = opt.open
-    ? "M11 21H45.4Q47 21 46.6 22.5L41.6 40.8Q41.3 42 39.8 42H4.6Q3 42 3.4 40.5L8.8 22.3Q9.3 21 11 21Z"
-    : rr(3, 18, 42, 24, 1.5);
+/** Things in a folder stand parallel to its back cover: right-hand edges sit lower. */
+const LEAN = "matrix(1 0.17 0 1 17.6 0)";
+
+/**
+ * The Windows 7/8 folder: standing upright with the front cover swung open to the left. `inner` leans on the back
+ * cover, partly behind the front one; without it the folder is empty, opened wider and in the middle of the box.
+ */
+function folder(c: Ctx, opt: { inner?: ReactNode; open?: boolean } = {}) {
+  const back = c.sm
+    ? "M7.5 4.5H33Q34.5 4.5 34.5 6V39L18 42V10.5Z"
+    : "M7 3L31.7 6.7Q33 6.9 33 8.2V38Q33 39.2 31.9 39.5L16.5 43.5V10Z";
+  const front = c.sm
+    ? "M7.5 4.5L19.5 10.5V46L7.5 38Z"
+    : "M6.5 3.9Q6.5 2.5 7.7 3.3L16.5 9.5Q17.3 10.1 17.3 11.2V29.3Q17.3 30.3 17.9 30.9Q18.5 31.5 18.5 32.4V37.5Q18.5 38.5 17.8 39.1Q17.1 39.7 17 40.7L16.6 45.4Q16.4 47.2 15.1 46L7.3 38.7Q6.5 38 6.5 36.9Z";
   return (
-    <>
-      {lg(c, "fb", ["#eab340", "#d4952a"])}
-      {sh(c, "fbc", back, c.url("fb"), "#ad7720")}
-      {opt.inner ?? paper(c, opt.open)}
-      {lg(c, "ff", [
-        [0, "#ffe9a0"],
-        [0.45, "#ffd862"],
-        [1, "#f4c044"],
-      ])}
-      {sh(c, "ffc", front, c.url("ff"), "#c99430")}
-      {opt.open ? (
-        <path d={`M11 ${21 + c.o * 1.5}H45`} stroke="#fff6d2" strokeWidth={c.o} opacity={0.9} />
-      ) : (
-        hi(c, 4.5, 43.5, 18, "#fff6d2", 0.95)
+    <g transform={opt.inner ? undefined : c.sm ? "translate(-2.5 0) scale(1.22 1)" : "translate(-1.5 0) scale(1.28 1)"}>
+      {!c.sm && (
+        <>
+          {rg(c, "fs", [
+            [0, "#000", 0.28],
+            [1, "#000", 0],
+          ])}
+          <ellipse cx={opt.inner ? 31 : 26} cy={43.5} rx={16} ry={3.6} fill={c.url("fs")} />
+        </>
       )}
-      {opt.over}
-    </>
+      {lg(
+        c,
+        "fb",
+        [
+          [0, "#d2ae4c"],
+          [0.4, "#ecd07a"],
+          [1, "#f8e9ae"],
+        ],
+        [0, 0, 1, 0.2],
+      )}
+      {sh(c, "fbc", back, c.url("fb"), "#c19c3c")}
+      {opt.open && !c.sm && (
+        <g transform={LEAN}>
+          <path d="M0 7H12.5V36.5H0Z" fill="#fff" stroke="#b9bfc7" strokeWidth={c.o * 0.7} />
+        </g>
+      )}
+      {opt.inner}
+      {lg(c, "ff", [
+        [0, "#fef6d2"],
+        [0.45, "#f8e59f"],
+        [1, "#ecc864"],
+      ])}
+      {sh(c, "ffc", front, c.url("ff"), "#c39d3e")}
+      {!c.sm && <path d="M7.7 5V37.5" stroke="#fffdf0" strokeWidth={c.o} opacity={0.9} />}
+    </g>
   );
 }
 
-/** White paper sheets peeking out of a folder. */
-function paper(c: Ctx, open = false) {
-  if (c.sm) return <rect x={6} y={15} width={36} height={6} fill="#fff" />;
+/** A sheet, photo or screen leaning in a folder, `w`×`h` with its top-left corner at `y` on the fold. */
+function leaning(c: Ctx, k: string, y: number, w: number, h: number, fill: string, edge: string, rest?: ReactNode) {
   return (
-    <>
-      <path d="M7.5 15.5L39 12.5L40.5 31H8.5Z" fill="#f1f1f1" stroke="#c4c4c4" strokeWidth={c.o * 0.75} />
-      <rect x={6.5} y={open ? 14 : 14.5} width={35} height={18} fill="#fff" stroke="#bdbdbd" strokeWidth={c.o * 0.75} />
-    </>
+    <g transform={LEAN}>
+      <g transform={`translate(0 ${y})`}>
+        {sh(c, k, rr(0, 0, w, h, 0.8), fill, edge)}
+        {rest}
+      </g>
+    </g>
   );
 }
 
@@ -212,63 +239,54 @@ function blueScreen(c: Ctx) {
   );
 }
 
-/** Internet Explorer: the blue "e" with its gold orbit, drawn on the full 48 canvas. */
+/** Internet Explorer: the light blue "e" with its gold orbit passing in front. Same outline as the Start logo. */
 function ieLogo(c: Ctx, k = "ie") {
-  const cx = 24.5;
-  const cy = 25.5;
-  const r = 10.25;
-  const w = 7.2;
-  const a = (34 * Math.PI) / 180;
-  // The "e": an almost-closed ring stroke plus a bar that runs out to the right edge.
-  const arc = `M${cx + r} ${cy + 0.4}A${r} ${r} 0 1 0 ${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
-  const bar = `M${cx - r} ${cy + 0.4}H${cx + r + w / 2}`;
-  // The orbit: a crescent (outer minus offset inner ellipse), thick at the top, tilted up to the right.
-  const ring = `${ep(24, 24, 23, 10.5)}${ep(23.2, 25.8, 21.2, 7.6)}`;
-  const tilt = "rotate(-28 24 24)";
+  const letter =
+    "M22.6 12.5A9.5 9.5 0 1 0 22.1 15.7H17A4.3 4.3 0 0 1 8.9 13.7H22.5Q22.6 13.1 22.6 12.5ZM8.9 11.1C9 8.9 10.9 7.2 13.2 7.2S17.4 8.9 17.5 11.1Z";
+  const ring =
+    "M1.7 16C-1.2 26 7.7 21.9 9 21.1L8.2 20.5C7.3 21 4.9 22 3.7 20.8C3 20.1 3.1 18.5 4.5 15.7C7 10.8 11.5 6 16.7 4C17.6 3.6 19.4 2.9 20.5 3.6C21.3 4.1 21.7 5 20.9 7.3L21.6 8.1C25 0 17.9 1.2 17.5 1.3C10.9 2.6 4.7 9.3 1.7 16Z";
   return (
-    <>
-      {lg(c, k + "r", [
-        [0, "#ffe668"],
-        [0.45, "#fdb913"],
-        [1, "#e57b00"],
-      ])}
+    <g transform="translate(-0.4 0.2) scale(2)">
       {lg(
         c,
         k + "e",
         [
-          [0, "#9ae6ff"],
-          [0.3, "#2bb8f5"],
-          [0.75, "#0f74d6"],
-          [1, "#0a53b8"],
+          [0, "#d8f6ff"],
+          [0.28, "#7fdcfa"],
+          [0.56, "#35b3ec"],
+          [1, "#1a83cf"],
         ],
-        [0, cy - 14, 0, cy + 14],
+        [0, 3, 0, 22],
         true,
       )}
-      <clipPath id={c.id(k + "f")}>
-        <rect x={-10} y={-10} width={68} height={34} transform={tilt} />
-      </clipPath>
       <path
-        d={ring}
-        transform={tilt}
+        d={letter}
         fillRule="evenodd"
-        fill={c.url(k + "r")}
-        stroke="#b35d00"
-        strokeWidth={c.o * 0.7}
+        fill={c.url(k + "e")}
+        stroke="#156fb4"
+        strokeWidth={c.o * 0.4}
+        strokeLinejoin="round"
       />
-      <path d={`${arc}${bar}`} fill="none" stroke="#0a4a9c" strokeWidth={w + c.o * 1.4} />
-      <path d={arc} fill="none" stroke={c.url(k + "e")} strokeWidth={w} />
-      <path d={bar} fill="none" stroke={c.url(k + "e")} strokeWidth={w * 0.6} />
-      <g clipPath={c.url(k + "f")}>
+      {!c.sm && (
         <path
-          d={ring}
-          transform={tilt}
-          fillRule="evenodd"
-          fill={c.url(k + "r")}
-          stroke="#b35d00"
-          strokeWidth={c.o * 0.7}
+          d="M5.2 9.8C6.7 6 9.6 4.2 13.1 4.2C16.6 4.2 19.5 6 20.9 9.5C17.2 5.6 9.9 5.6 5.2 9.8Z"
+          fill="#fff"
+          opacity={0.5}
         />
-      </g>
-    </>
+      )}
+      {lg(
+        c,
+        k + "r",
+        [
+          [0, "#fff0a0"],
+          [0.4, "#ffd02e"],
+          [1, "#ee9a05"],
+        ],
+        [18, 1, 3, 22],
+        true,
+      )}
+      <path d={ring} fill={c.url(k + "r")} stroke="#b97a05" strokeWidth={c.o * 0.35} strokeLinejoin="round" />
+    </g>
   );
 }
 
@@ -446,40 +464,40 @@ function landscape(c: Ctx, k: string, x: number, y: number, w: number, h: number
   );
 }
 
-/** The shortcut overlay: a small white box with a blue curved arrow, bottom-left. */
-function shortcut(c: Ctx) {
-  return (
-    <>
-      {sh(c, "lk", rr(1.5, 30, 16.5, 16.5, 1.5), "#fff", "#6d7884")}
-      <path d="M6 43.5C6 38 8.5 35.8 13 35.8" fill="none" stroke="#1a6fd1" strokeWidth={2.6} />
-      <path d="M11.8 32L16.2 35.8L11.8 39.6Z" fill="#1a6fd1" />
-    </>
-  );
-}
-
-/** Hard-disk box: top face 24..33, front face 33..42 (both on the 16px grid). */
+/** A hard disk seen from above at an angle: a flat silver slab with a green light. */
 function driveBox(c: Ctx) {
-  return (
-    <>
-      {lg(c, "dt", ["#fbfcfd", "#cdd3d9"])}
-      {sh(c, "dtc", "M8.5 24H39.5L45 33H3Z", c.url("dt"), "#6b737c")}
-      {lg(c, "df", [
-        [0, "#aeb6be"],
-        [0.5, "#8d959e"],
-        [1, "#6c747d"],
-      ])}
-      {sh(c, "dfc", "M3 33H45V40.5Q45 42 43.5 42H4.5Q3 42 3 40.5Z", c.url("df"), "#4f565e")}
-      {hi(c, 4.5, 43.5, 33, "#e8ecef", 0.7)}
-      {c.sm ? (
+  if (c.sm)
+    return (
+      <>
+        {lg(c, "dt", ["#fbfcfd", "#cdd3d9"])}
+        {sh(c, "dtc", "M10.5 24H37.5L45 33H3Z", c.url("dt"), "#6b737c")}
+        {lg(c, "df", ["#aeb6be", "#6c747d"])}
+        {sh(c, "dfc", rr(3, 33, 42, 9), c.url("df"), "#4f565e")}
         <rect x={36} y={36} width={3} height={3} fill="#5df04a" />
-      ) : (
-        <>
-          <path d="M7.5 37.5H30" stroke="#5a6169" strokeWidth={1.5} />
-          <path d="M7.5 39H30" stroke="#bfc6cc" strokeWidth={0.75} />
-          <rect x={36} y={35.5} width={4.5} height={2.5} rx={0.6} fill="#57e244" stroke="#2f8a22" strokeWidth={0.6} />
-        </>
-      )}
-    </>
+      </>
+    );
+  return (
+    <g strokeLinejoin="round">
+      {rg(c, "ds", [
+        [0, "#000", 0.3],
+        [1, "#000", 0],
+      ])}
+      <ellipse cx={26} cy={42.5} rx={21} ry={4} fill={c.url("ds")} />
+      {lg(c, "dl", ["#c9ced4", "#7b838c"])}
+      <path d="M2.5 28.5L27 35.5V44L4 36.8Q2.5 36.3 2.5 34.8Z" fill={c.url("dl")} stroke="#5a626b" strokeWidth={c.o} />
+      {lg(c, "dr", ["#9da5ad", "#5f676f"])}
+      <path d="M27 35.5L45.5 27V34Q45.5 35.3 44.4 35.9L27 44Z" fill={c.url("dr")} stroke="#50575f" strokeWidth={c.o} />
+      {lg(c, "dt", ["#ffffff", "#c3cad1"], [0, 0, 0.6, 1])}
+      <path
+        d="M4 27L20.5 19.7Q21.8 19.1 23.2 19.4L44.3 25.7Q46.5 26.5 44.7 27.5L28.5 35Q27.2 35.6 25.8 35.2L4 29.2Q1.7 28.2 4 27Z"
+        fill={c.url("dt")}
+        stroke="#7b848d"
+        strokeWidth={c.o}
+      />
+      <path d="M9.5 27.6L21.5 22.3L38 26.9L26.5 32.2Z" fill="#fff" opacity={0.55} />
+      <path d="M6 33.5L15 36.1" stroke="#59616a" strokeWidth={1.3} />
+      <ellipse cx={22.5} cy={38} rx={1.7} ry={1.3} fill="#6cf04e" stroke="#2f8a22" strokeWidth={0.6} />
+    </g>
   );
 }
 
@@ -556,69 +574,137 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   "folder-open": (c) => folder(c, { open: true }),
   "folder-documents": (c) =>
     folder(c, {
-      inner: (
-        <>
-          <g transform="rotate(-7 22 20)">{sh(c, "d1", rr(9, 6, 24, 26), "#f4f4f4", "#9aa3ad")}</g>
-          {sh(c, "d2", rr(15, 5, 24, 26), "#fff", "#8e98a2")}
-          {!c.sm && lines(c, 18.5, [35.5, 32, 35.5], [9.5, 12.5, 15.5], "#7f9fc4", 1.2)}
-          {c.sm && <path d="M18 10.5H36" stroke="#7f9fc4" strokeWidth={c.o} />}
-        </>
+      inner: leaning(
+        c,
+        "d1",
+        c.sm ? 15 : 13,
+        c.sm ? 24 : 20,
+        c.sm ? 24 : 27.5,
+        "#fdfdff",
+        "#8f9db0",
+        c.sm ? (
+          <path d="M6 7.5H20M6 13.5H20" stroke="#7f9fc4" strokeWidth={c.o} />
+        ) : (
+          <>
+            {lines(c, 3.5, [10, 10, 16.5, 14, 16.5, 11], [4.5, 7.5, 12.5, 15.5, 18.5, 21.5], "#9fb1c9", 1.1)}
+            <rect x={11.5} y={3.5} width={5.5} height={5.5} fill="#3f86d6" />
+            <path d="M11.5 9L14 6.2L17 9Z" fill="#7fc267" />
+          </>
+        ),
       ),
     }),
   "folder-pictures": (c) =>
     folder(c, {
-      inner: (
-        <g transform="rotate(-5 24 18)">
-          {sh(c, "pf", rr(8, 3, 32, 25), "#fff", "#8a939c")}
-          {landscape(c, "pl", 10.5, 5.5, 27, 20)}
-        </g>
+      inner: leaning(
+        c,
+        "pf",
+        c.sm ? 18 : 17,
+        c.sm ? 24 : 22,
+        c.sm ? 21 : 23,
+        "#fff",
+        "#8f9db0",
+        c.sm ? landscape(c, "pl", 3, 3, 18, 15) : landscape(c, "pl", 1.8, 1.8, 18.4, 19.4),
       ),
     }),
   "folder-music": (c) =>
     folder(c, {
-      inner: <>{disc(c, "md", 24, 17, 13.5)}</>,
-      over: c.sm ? undefined : (
-        <g transform="translate(12.5 18.5) scale(0.48)">{notes(c, "mn2", ["#58c4fa", "#1666c9"], "#0d4d99")}</g>
+      inner: (
+        <>
+          {lg(c, "mn", ["#8fd3fb", "#1868c4"])}
+          <path
+            d="M30.5 14.5L33 14.3C33.5 19.5 41 21.5 41 29C41 32 40 34 38.7 35.5C39.5 30 36 27.5 33.5 27V39.5C33.5 43.3 30.3 46 26.3 46C22.7 46 20.3 44 20.3 41.3C20.3 38 23.5 35.5 27.3 35.5C28.5 35.5 29.6 35.7 30.5 36.1Z"
+            fill={c.url("mn")}
+            stroke="#0d4f97"
+            strokeWidth={c.o}
+            strokeLinejoin="round"
+          />
+          {!c.sm && <path d="M31.7 17V37" stroke="#dff3ff" strokeWidth={0.9} opacity={0.8} />}
+        </>
       ),
     }),
-  "folder-videos": (c) => folder(c, { inner: <g transform="rotate(-4 24 16)">{film(c, "vf", 9, 4)}</g> }),
+  "folder-videos": (c) =>
+    folder(c, {
+      inner: leaning(
+        c,
+        "vf",
+        c.sm ? 15 : 14,
+        c.sm ? 24 : 20,
+        c.sm ? 24 : 27,
+        "#1c2024",
+        "#0b0d0f",
+        <>
+          {lg(c, "v1", ["#7fd0fb", "#1f7fd6"])}
+          <rect
+            x={c.sm ? 3 : 3}
+            y={c.sm ? 3 : 2}
+            width={c.sm ? 15 : 12.5}
+            height={c.sm ? 9 : 10.8}
+            fill={c.url("v1")}
+          />
+          <rect
+            x={c.sm ? 3 : 3}
+            y={c.sm ? 15 : 14.3}
+            width={c.sm ? 15 : 12.5}
+            height={c.sm ? 6 : 10.8}
+            fill="#e8892a"
+          />
+          {!c.sm && (
+            <>
+              <path d="M3 12.8L7.5 7.5L11 10.5L15.5 6V12.8Z" fill="#2f8a3a" />
+              <circle cx={9} cy={19} r={3.2} fill="#ffe08a" />
+              <path d="M17.8 1.5V26" stroke="#e7ebef" strokeWidth={1.6} strokeDasharray="1.7 1.7" />
+              <path d="M1.5 1.5V26" stroke="#e7ebef" strokeWidth={1.2} strokeDasharray="1.7 1.7" />
+            </>
+          )}
+        </>,
+      ),
+    }),
   "folder-downloads": (c) =>
     folder(c, {
-      over: (
-        <>
-          {lg(c, "ar", ["#9be36b", "#2f9a1e"])}
-          {sh(c, "arc", "M19.5 4.5H28.5V21H35.5L24 34.5L12.5 21H19.5Z", c.url("ar"), "#237416")}
-          {!c.sm && <path d="M21 7.5H27" stroke="#d9ffc4" strokeWidth={c.o} opacity={0.8} />}
-        </>
-      ),
-    }),
-  "folder-desktop": (c) =>
-    folder(c, {
       inner: (
         <>
-          {lg(c, "dk", ["#5ac3fb", "#0c5ec6"])}
-          {sh(c, "dkc", rr(7.5, 4.5, 33, 24, 1), c.url("dk"), "#0b468f")}
-          {!c.sm && <path d="M9 6H28L17 27H9Z" fill="#fff" opacity={0.15} />}
-          {!c.sm && winLogo(20, 9, 8, "#fff")}
+          {lg(c, "ar", ["#8fd3fb", "#1868c4"])}
+          <path
+            d="M26.5 19.5Q26.5 18.3 27.7 18.4L33.8 19.3Q35 19.5 35 20.7V31L41.5 32L31.5 46.5L20.5 28.8L26.5 29.7Z"
+            fill={c.url("ar")}
+            stroke="#0d4f97"
+            strokeWidth={c.o}
+            strokeLinejoin="round"
+          />
+          {!c.sm && <path d="M28 20.5V31.5L24 30.9" fill="none" stroke="#dff3ff" strokeWidth={0.9} opacity={0.8} />}
         </>
       ),
     }),
+  "folder-desktop": (c) => {
+    const w = 24;
+    const h = c.sm ? 21 : 22;
+    return folder(c, {
+      inner: (
+        <>
+          {lg(c, "dk", ["#6fa8f5", "#1a49c4"], [0, 0, 0.7, 1])}
+          {leaning(
+            c,
+            "dkc",
+            17,
+            w,
+            h,
+            "#c3ccd6",
+            "#5f6b78",
+            <>
+              <rect x={1.5} y={1.5} width={w - 3} height={h - 5.5} fill={c.url("dk")} />
+              <rect x={1.5} y={h - 4} width={w - 3} height={2.5} fill="#1b2430" />
+              {!c.sm && <path d={`M1.5 1.5H15L7 ${h - 4}H1.5Z`} fill="#fff" opacity={0.2} />}
+            </>,
+          )}
+        </>
+      ),
+    });
+  },
   "folder-user": (c) =>
     folder(c, {
-      inner: (
-        <>
-          {paper(c)}
-          {person(c, "pu", 24, 4.5, 0.62, ["#5fb2f2", "#1d66c2"], "#164d8f")}
-        </>
-      ),
+      inner: <>{person(c, "pu", 30.5, 16.5, 0.98, ["#a5dd7c", "#3f9a2a"], "#2a7016")}</>,
     }),
-  libraries: (c) => (
-    <>
-      <g transform="translate(15 1.5) scale(0.68)">{folder(sub(c, "l3", 0.68), { inner: <></> })}</g>
-      <g transform="translate(9 8.25) scale(0.68)">{folder(sub(c, "l2", 0.68), { inner: <></> })}</g>
-      <g transform="translate(3 15) scale(0.68)">{folder(sub(c, "l1", 0.68))}</g>
-    </>
-  ),
+  libraries: (c) => explorer(c),
   favorites: (c) => (
     <>
       {lg(c, "st", [
@@ -638,7 +724,7 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   ),
 
   // ── Computer, drives, network ──
-  thispc: (c) => monitor(c, blueScreen(c)),
+  thispc: (c) => pcTower(c),
   drive: (c) => driveBox(c),
   "drive-system": (c) => (
     <>
@@ -654,286 +740,425 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
       </clipPath>
       <g clipPath={c.url("dvc")}>{disc(c, "dv", 24, 21, 17)}</g>
       {driveBox(c)}
-      {!c.sm && <rect x={9} y={27} width={30} height={2.2} rx={1} fill="#4b535b" opacity={0.7} />}
     </>
   ),
   network: (c) => (
     <>
-      {globe(c, "ng", 28.5, 19.5, 16.5)}
-      <g transform="translate(1.5 21) scale(0.52)">{monitor(c, blueScreen(c))}</g>
+      <g transform="translate(-1 -1) scale(0.78)">{pcTower(sub(c, "np", 0.78))}</g>
+      {globe(c, "ng", 33.5, 32.5, 13)}
     </>
   ),
-  homegroup: (c) => (
-    <>
-      {rg(
-        c,
-        "ho",
-        [
-          [0, "#c9f0ff"],
-          [0.5, "#3eaaf0"],
-          [1, "#0d57b4"],
-        ],
-        0.4,
-        0.35,
-        0.7,
-        0.35,
-        0.25,
-      )}
-      {sh(c, "hoc", cp(24, 21, 18), c.url("ho"), "#0c4a93")}
-      {!c.sm && <ellipse cx={20} cy={12} rx={11} ry={6} fill="#fff" opacity={0.25} />}
-      {person(c, "h1", 13, 21.5, 0.68, ["#b2ec7d", "#3c9f20"], "#2a7016")}
-      {person(c, "h3", 35, 21.5, 0.68, ["#ffd36b", "#e48a0a"], "#a65f00")}
-      {person(c, "h2", 24, 17.5, 0.82, ["#7cc8ff", "#1660c4"], "#0d4790")}
-    </>
-  ),
+  homegroup: (c) => {
+    const ball = (k: string, x: number, y: number, r: number, a: string, b: string, edge: string) => (
+      <>
+        {rg(c, k, [a, b], 0.4, 0.35, 0.7, 0.35, 0.25)}
+        <circle cx={x} cy={y} r={r} fill={c.url(k)} stroke={edge} strokeWidth={c.o} />
+        {!c.sm && <ellipse cx={x - r * 0.2} cy={y - r * 0.5} rx={r * 0.55} ry={r * 0.3} fill="#fff" opacity={0.45} />}
+      </>
+    );
+    return (
+      <>
+        {ball("h1", 29, 14, 11, "#aee9ff", "#1b86d6", "#0f5a9c")}
+        {ball("h2", 13.5, 25, 10, "#c9f59a", "#3f9f1e", "#2a7016")}
+        {ball("h3", 34.5, 33, 11, "#9ff0e2", "#128f8a", "#0b6460")}
+      </>
+    );
+  },
   "recycle-empty": (c) => recycle(c, false),
   "recycle-full": (c) => recycle(c, true),
 
   // ── Programs ──
-  explorer: (c) =>
-    folder(c, {
-      over: (
-        <>
-          {lg(c, "xb", ["#55b8f6", "#0f68c3"])}
-          {sh(c, "xbc", "M3 30H45V40.5Q45 42 43.5 42H4.5Q3 42 3 40.5Z", c.url("xb"), "#0b4f9c")}
-          {hi(c, 4.5, 43.5, 30, "#bfe6ff", 0.8)}
-          {!c.sm && <rect x={19.5} y={34.5} width={9} height={3} rx={1.5} fill="#0b4f9c" opacity={0.6} />}
-        </>
-      ),
-    }),
+  explorer: (c) => explorer(c),
   ie: (c) => ieLogo(c),
   notepad: (c) => {
+    // A spiral pad standing on its brown back, turned to the right, with a glassy blue-green cover.
     const rings = [];
-    for (let x = 12; x <= 36; x += c.sm ? 6 : 4.8)
-      rings.push(
-        <rect
-          key={x}
-          x={x - 1}
-          y={2}
-          width={2.2}
-          height={8.5}
-          rx={1.1}
-          fill="#f2f4f6"
-          stroke="#5f6a75"
-          strokeWidth={c.o * 0.8}
-        />,
-      );
+    const n = c.sm ? 5 : 11;
+    for (let i = 0; i < n; i++) {
+      const x = 19 + (i * 23.4) / (n - 1);
+      const y = 4.4 + (i * 3.4) / (n - 1);
+      rings.push(<path key={i} d={`M${x.toFixed(1)} ${(y + 1.6).toFixed(1)}l.7 -3.6`} />);
+    }
     return (
-      <>
-        {lg(c, "np", ["#ffffff", "#e3eef8"])}
-        {sh(c, "npc", rr(7.5, 6, 33, 39, 1.5), c.url("np"), "#6b7a89")}
-        {lg(c, "nb", ["#7cc4f6", "#2a76c9"])}
-        {sh(c, "nbc", "M9 7.5H39V13.5H9Z", c.url("nb"), "#235fa5", c.o * 0.6)}
-        {lines(c, 12, 36, c.sm ? [22.5, 28.5, 34.5, 40.5] : [19.5, 24, 28.5, 33, 37.5], "#94bfe6", 1.2)}
-        {!c.sm && <path d="M15 15V43.5" stroke="#e9a3a3" strokeWidth={0.9} />}
-        {rings}
-      </>
+      <g strokeLinejoin="round">
+        <path d="M43 7.5L46.6 9L47.4 37.5L44.5 40Z" fill="#8d6b48" stroke="#5f4529" strokeWidth={c.o * 0.6} />
+        {lg(c, "nw", ["#ffffff", "#c3cdd4"], [0, 0, 1, 1])}
+        <path
+          d="M43.8 8.2L45.8 38.6L36 46L1 35L34.4 40.5Z"
+          fill={c.url("nw")}
+          stroke="#76848e"
+          strokeWidth={c.o * 0.7}
+        />
+        {!c.sm && (
+          <path
+            d="M44.2 15L35.2 43.6M44.7 23L36 44.8M2.5 34.9L35.6 43"
+            fill="none"
+            stroke="#a9b5bd"
+            strokeWidth={0.6}
+          />
+        )}
+        {lg(
+          c,
+          "np",
+          [
+            [0, "#dff5f9"],
+            [0.4, "#8fd0dd"],
+            [1, "#3a90a8"],
+          ],
+          [0.9, 0, 0.35, 1],
+        )}
+        {sh(c, "npc", "M18 4.6L44 8.4L34.6 41L0.8 34.4Z", c.url("np"), "#2f7489", c.o * 0.8)}
+        {lg(c, "ng", [
+          [0, "#fff", 0.75],
+          [1, "#fff", 0.05],
+        ])}
+        <path d="M19 6L36 8.4C31 17 19 24 7.5 26.5Z" fill={c.url("ng")} />
+        <g fill="none" stroke="#4a545c" strokeWidth={c.sm ? 2 : 1}>
+          {rings}
+        </g>
+      </g>
     );
   },
-  wordpad: (c) => (
-    <>
-      {page(c)}
-      {lg(c, "wa", ["#55a6f2", "#1350b5"])}
-      {sh(c, "wac", rr(12, 7.5, 13.5, 13.5, 1.5), c.url("wa"), "#0e3f8f")}
-      <path
-        d={c.sm ? "M14.5 19.5L18.75 9L23 19.5M16 16H21.5" : "M14.5 18.8L18.75 9.8L23 18.8M16.2 15.6H21.3"}
-        fill="none"
-        stroke="#fff"
-        strokeWidth={c.sm ? 2.4 : 2}
-        strokeLinejoin="round"
-      />
-      {lines(c, 28.5, 34.5, c.sm ? [] : [11, 15, 19], "#2f6fc8", 1.4)}
-      {lines(c, 12, [34.5, 31.5, 34.5, 27], c.sm ? [28.5, 34.5, 40.5] : [25.5, 30, 34.5, 39], "#2f6fc8", 1.4)}
-    </>
-  ),
+  wordpad: (c) => {
+    // A pad of blue-white sheets under a blue binding, with a big orange serif A.
+    return (
+      <g strokeLinejoin="round">
+        {!c.sm && (
+          <>
+            {lg(c, "wt", ["#b9d9ee", "#5b8fb8"])}
+            {[46.4, 45, 43.6, 42.2].map((y, i) => (
+              <path
+                key={y}
+                d={`M${7 - i * 0.2} ${y - 3}L${7.4 - i * 0.2} ${y}H${40 + i * 0.2}L${40.4 + i * 0.3} ${y - 3}Z`}
+                fill={c.url("wt")}
+                stroke="#4c7ea6"
+                strokeWidth={0.5}
+              />
+            ))}
+          </>
+        )}
+        {lg(c, "wp", ["#e3f3fc", "#fbfeff", "#d3e8f6"])}
+        {sh(
+          c,
+          "wpc",
+          "M7 8L6.9 28C6.8 34 6.5 38 5.6 42.4H42C40.9 38 40.4 34 40.2 28L40 8Z",
+          c.url("wp"),
+          "#6fa3c6",
+          c.o * 0.8,
+        )}
+        {lg(c, "wb", ["#7db4dc", "#3f7cad"])}
+        {sh(c, "wbc", rr(7, 3.5, 33, 6, 0.8), c.url("wb"), "#2e658f", c.o * 0.8)}
+        {!c.sm && <path d="M8 4.6H39" stroke="#fff" strokeWidth={0.8} opacity={0.6} />}
+        {lg(c, "wa", ["#ffb35c", "#ee7a12"])}
+        {c.sm ? (
+          <path
+            d="M9 30L16.5 13H19.5L27 30H22.5L21 26H15L13.5 30ZM16.2 22.5H19.8L18 18Z"
+            fill={c.url("wa")}
+            fillRule="evenodd"
+          />
+        ) : (
+          <path
+            d="M17 12h2.6l5.4 14.4 1.9.6v1.2h-7.8V27l1.9-.6-1.2-3.4h-5.9l-1.2 3.3 2 .7v1.2H9.3V27l1.9-.6ZM16.8 15.8l-2.2 5.8h4.5Z"
+            fill={c.url("wa")}
+            fillRule="evenodd"
+          />
+        )}
+        <g stroke="#3d78b4" strokeWidth={c.sm ? c.o : 1.5}>
+          <path d={c.sm ? "M28.5 16.5H36M28.5 22.5H36" : "M27 14H36.6M27 16.8H36.6M27 19.6H36.6M27 22.4H36.6"} />
+        </g>
+        <g stroke="#9aa3ab" strokeWidth={c.sm ? c.o : 1.3}>
+          <path d={c.sm ? "M10.5 34.5H36" : "M9.6 31.4H36.8M9.6 33.9H27M9.6 36.4H36.8M9.2 38.9H33"} />
+        </g>
+      </g>
+    );
+  },
   paint: (c) => (
-    <>
-      {lg(c, "pp", ["#fdf3e1", "#e6c897"])}
+    <g strokeLinejoin="round">
+      {lg(c, "pp", ["#fbfdff", "#cfe5f4", "#9cc8e6"], [0.2, 0, 0.7, 1])}
       {sh(
         c,
         "ppc",
-        "M5 28C3 16 14 7.5 26 8C38 8.5 46 16 44 26C43 31.5 37 31 33.5 32.5C30.5 34 33.5 38.5 30 41.5C26 45 14 44 9 39C6.5 36.5 5.5 32 5 28ZM34 25A3.5 3 0 1 0 41 25A3.5 3 0 1 0 34 25Z",
+        "M1.5 27.5C1.5 16 12.5 8.4 24.5 8.4C36 8.4 43.5 14.6 43.5 23.6C43.5 33.6 34 41 22 41C15.6 41 10.6 39.6 10.8 36.6C11 34.2 15 34 14.4 31.4C13.7 28.6 9.8 29.8 7.2 32.2C4.4 34.6 1.5 32.6 1.5 27.5ZM17 28.8A3.3 3 0 1 0 23.6 28.8A3.3 3 0 1 0 17 28.8Z",
         c.url("pp"),
-        "#a07b47",
+        "#4f86ad",
+        c.o * 0.9,
       )}
-      {[
-        ["#ff5a4a", "#c3170a", 11, 25],
-        ["#ffd84a", "#d69c00", 15.5, 16],
-        ["#7fdc4a", "#2d8f17", 24.5, 13],
-        ["#59b6ff", "#1158c2", 33.5, 15.5],
-      ].map(([a, b, x, y], i) => (
-        <g key={i}>
-          {rg(c, `pd${i}`, [a as string, b as string], 0.4, 0.35, 0.65)}
-          <circle cx={x} cy={y} r={c.sm ? 4 : 3.6} fill={c.url(`pd${i}`)} />
+      {(
+        [
+          ["pr", 8.6, 24.8, "#ff8a76", "#c81e12"],
+          ["pg", 16, 17.4, "#a4e37e", "#3c9a26"],
+          ["po", 26, 13.8, "#ffd878", "#ee9412"],
+        ] as const
+      ).map(([k, x, y, a, b]) => (
+        <g key={k}>
+          {rg(c, k, [a, b], 0.5, 0.5, 0.6, 0.35, 0.3)}
+          <ellipse cx={x} cy={y} rx={3.9} ry={3.5} fill={c.url(k)} />
         </g>
       ))}
-      <g transform="rotate(42 30 30)">
-        {lg(c, "ph", ["#3b8be0", "#1452a8"], [0, 0, 1, 0])}
-        <rect
-          x={27}
-          y={18}
-          width={5}
-          height={24}
-          rx={2.2}
-          fill={c.url("ph")}
-          stroke="#0d3c7d"
-          strokeWidth={c.o * 0.8}
-        />
-        <rect x={27.5} y={13} width={4} height={6} fill="#c9d0d7" stroke="#6b737c" strokeWidth={c.o * 0.6} />
-        <path d="M27.5 13.5C27.5 9 28.5 5.5 29.5 3C30.5 5.5 31.5 9 31.5 13.5Z" fill="#3a2a1c" />
-        <path d="M28.4 8.5C28.6 6.5 29 4.6 29.5 3C30 4.6 30.4 6.5 30.6 8.5Z" fill="#e5392a" />
-      </g>
-    </>
+      {lg(c, "ph", ["#ffb768", "#cf5f10"], [0, 0, 1, 0.4])}
+      <path
+        d="M33 18.4L37.6 20.4L25.4 45.6C24.6 47.2 22.4 46.4 22.9 44.6Z"
+        fill={c.url("ph")}
+        stroke="#9c480c"
+        strokeWidth={c.o * 0.6}
+      />
+      {lg(c, "pf", ["#7f8a94", "#f4f7f9", "#7f8a94"], [0, 0, 1, 0.3])}
+      <path d="M33 18.4L35.9 11.8L40.5 13.8L37.6 20.4Z" fill={c.url("pf")} stroke="#59646e" strokeWidth={c.o * 0.6} />
+      {lg(c, "pb", ["#e9b98b", "#8e5327"], [0, 0, 0.8, 1])}
+      <path
+        d="M35.9 11.8C35.4 7.4 39.8 4.6 46.6 1.2C48.2 7 45.6 12 40.5 13.8Z"
+        fill={c.url("pb")}
+        stroke="#6f3f1c"
+        strokeWidth={c.o * 0.6}
+      />
+    </g>
   ),
   calc: (c) => {
-    const keys = [];
-    const cols = c.sm ? [12, 21, 30] : [11.5, 18, 24.5, 31];
-    const rows = c.sm ? [24, 33] : [21, 26.5, 32, 37.5];
-    const kw = c.sm ? 6 : 5;
-    for (let r = 0; r < rows.length; r++)
-      for (let k = 0; k < cols.length; k++) {
-        const eq = r === rows.length - 1 && k === cols.length - 1;
-        keys.push(
-          <rect
-            key={`${r}${k}`}
-            x={cols[k]}
-            y={rows[r]}
-            width={kw}
-            height={c.sm ? 6 : 4}
-            rx={c.sm ? 0 : 0.8}
-            fill={eq ? c.url("ck2") : c.url("ck")}
-            stroke={eq ? "#a85a00" : "#7d8792"}
-            strokeWidth={c.sm ? 0 : 0.75}
-          />,
-        );
-      }
+    // Light blue body, orange strip over the display, white keys and a tall orange equals key.
+    const cols = c.sm ? [12, 21] : [10.6, 17.6, 24.6];
+    const rows = c.sm ? [25.5, 34.5] : [29.2, 34.6, 40];
+    const kw = c.sm ? 6 : 5.2;
     return (
       <>
-        {lg(c, "cb", ["#f4f6f8", "#b9c1ca"])}
-        {sh(c, "cbc", rr(7.5, 3, 33, 42, 3), c.url("cb"), "#59626c")}
-        {hi(c, 10.5, 37.5, 3, "#fff", 0.9)}
-        {lg(c, "cl", ["#f4f9fd", "#c8dced"])}
-        {sh(c, "clc", rr(10.5, 6, 27, 10.5, 1), c.url("cl"), "#6f8194")}
-        {!c.sm && <path d="M30.5 9H34V13.5H30.5Z" fill="none" stroke="#2c3742" strokeWidth={1.1} />}
-        {lg(c, "ck", ["#ffffff", "#d6dce2"])}
-        {lg(c, "ck2", ["#ffc56b", "#f08a0c"])}
-        {keys}
+        {lg(c, "cb", ["#e9f6fd", "#b4daf0", "#78b2d8"], [0, 0, 0.6, 1])}
+        {sh(c, "cbc", rr(6.5, 1.5, 35, 45, 2.4), c.url("cb"), "#3f7ba3")}
+        {!c.sm && <path d={rr(7.8, 2.8, 32.4, 42.4, 1.4)} fill="none" stroke="#fff" strokeWidth={0.9} opacity={0.75} />}
+        {lg(c, "co", ["#ffbd62", "#f08a14"])}
+        <rect x={10.5} y={c.sm ? 4.5 : 5} width={27} height={c.sm ? 3 : 3.2} fill={c.url("co")} />
+        {lg(c, "cl", ["#ffffff", "#c5dcf3"], [0, 0, 1, 1])}
+        {sh(c, "clc", rr(10.5, c.sm ? 7.5 : 8.2, 27, c.sm ? 12 : 11.6), c.url("cl"), "#7ba6c6", c.o * 0.6)}
+        {!c.sm && (
+          <g fill="#4b8fbd">
+            {[10.6, 17.6, 24.6, 31.6].map((x) => (
+              <rect key={x} x={x} y={23.4} width={5.8} height={3.4} rx={0.6} />
+            ))}
+          </g>
+        )}
+        {lg(c, "ck", ["#ffffff", "#dbe9f3"])}
+        {rows.flatMap((y) =>
+          cols.map((x) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width={kw}
+              height={c.sm ? 6 : 3.8}
+              rx={c.sm ? 0 : 0.6}
+              fill={c.url("ck")}
+              stroke="#5c94ba"
+              strokeWidth={c.sm ? 0 : 0.6}
+            />
+          )),
+        )}
+        {c.sm ? (
+          <rect x={30} y={25.5} width={6} height={15} fill={c.url("co")} />
+        ) : (
+          <>
+            <rect
+              x={31.6}
+              y={29.2}
+              width={5.8}
+              height={3.8}
+              rx={0.6}
+              fill={c.url("ck")}
+              stroke="#5c94ba"
+              strokeWidth={0.6}
+            />
+            <rect
+              x={31.6}
+              y={34.6}
+              width={5.8}
+              height={9.2}
+              rx={0.6}
+              fill={c.url("co")}
+              stroke="#b9630a"
+              strokeWidth={0.6}
+            />
+          </>
+        )}
       </>
     );
   },
   cmd: (c) => (
     <>
-      {lg(c, "ct", ["#e9edf1", "#b7c0c9"])}
-      {sh(c, "ctc", rr(3, 6, 42, 36, 1.5), c.url("ct"), "#4b545d")}
-      {lg(c, "cc", ["#2a2a2a", "#050505"])}
-      <rect x={c.o + 3} y={12} width={42 - c.o * 2} height={30 - c.o} fill={c.url("cc")} />
-      {!c.sm && <rect x={35} y={7.8} width={2.4} height={2.4} fill="#5d6770" />}
-      {!c.sm && <rect x={39} y={7.8} width={2.4} height={2.4} fill="#c8453a" />}
+      {lg(c, "ct", ["#f0f2f6", "#b3bac7"])}
+      {sh(c, "ctc", rr(2.2, 5.5, 43.6, 37.5, 1.2), c.url("ct"), "#6d7686", c.o * 0.8)}
+      <rect x={4.5} y={9} width={39} height={31.5} fill="#000" />
+      {lg(
+        c,
+        "cc",
+        [
+          [0, "#6a6a6a"],
+          [0.85, "#1c1c1c"],
+          [1, "#000"],
+        ],
+        [0, 0, 1, 0],
+      )}
+      <path d="M4.5 9H42V17C26 17 12 21 4.5 28Z" fill={c.url("cc")} />
+      {!c.sm && <path d="M33 7.2h2M37 7.2h2M41 7.2h2" stroke="#5a6480" strokeWidth={1.4} />}
       {c.sm ? (
-        <>
-          <path d="M10.5 19.5L16.5 24L10.5 28.5" fill="none" stroke="#e8e8e8" strokeWidth={3} strokeLinecap="square" />
-          <rect x={19.5} y={27} width={9} height={3} fill="#e8e8e8" />
-        </>
+        <path d="M13.5 15H9V24H13.5M18 15L22.5 24M25.5 24H33" fill="none" stroke="#fff" strokeWidth={3} />
       ) : (
-        <g fill="none" stroke="#d4d4d4" strokeWidth={1.5}>
-          <path d="M12.75 17.25H9.75V23.25H12.75" />
-          <path d="M15 18.5V20M15 21.75V23.25" />
-          <path d="M17 16.5L21 24" />
-          <path d="M22.5 17.25L26.25 20.25L22.5 23.25" />
-          <rect x={28} y={22.5} width={4.5} height={1.5} fill="#f2f2f2" stroke="none" />
+        <g fill="none" stroke="#fff" strokeWidth={1.5}>
+          <path d="M12.6 13.2H9V19.8H12.6" />
+          <path d="M15.4 14.4V15.9M15.4 17.8V19.3" />
+          <path d="M18 12.4L22 20.4" />
+          <path d="M23.4 20.4H30" />
         </g>
       )}
     </>
   ),
-  taskmgr: (c) =>
-    monitor(
-      c,
-      <>
-        <rect x={6} y={9} width={36} height={24} fill="#0b1a10" />
-        {!c.sm && (
-          <g stroke="#1f5a2c" strokeWidth={0.6}>
-            <path d="M6 15H42M6 21H42M6 27H42M12 9V33M18 9V33M24 9V33M30 9V33M36 9V33" />
-          </g>
-        )}
-        {lg(c, "tg", [
-          [0, "#3fe85a", 0.55],
-          [1, "#3fe85a", 0.05],
-        ])}
-        <path d="M6 28L11 25L15 27L20 17L25 22L29 14L34 20L38 16L42 18V33H6Z" fill={c.url("tg")} />
+  taskmgr: (c) => (
+    // A pale tower and monitor with a blue usage graph.
+    <g strokeLinejoin="round">
+      {lg(c, "tt", ["#f4f2ec", "#a9a69c"], [0, 0, 1, 0.6])}
+      <path d="M2 19.5L13 17.5V42H2Z" fill={c.url("tt")} stroke="#78756b" strokeWidth={c.o * 0.8} />
+      <rect x={3.6} y={22} width={6.6} height={c.sm ? 4 : 3} fill="#5fc043" />
+      {!c.sm && <path d="M3.8 28.4H9.8M3.8 31.4H9.8" stroke="#8b887e" strokeWidth={1.1} />}
+      {lg(c, "ts", ["#b7b4aa", "#eceae4"])}
+      <path d="M24.5 35H33.5L35 41H23Z" fill={c.url("ts")} stroke="#8b887e" strokeWidth={c.o * 0.6} />
+      {lg(c, "tb", ["#fbfaf7", "#b6b3a9"])}
+      <path d={rr(18, 40.4, 22, 3.6, 1.6)} fill={c.url("tb")} stroke="#78756b" strokeWidth={c.o * 0.7} />
+      {lg(c, "tm", ["#fdfcfa", "#c3c0b6"])}
+      {sh(c, "tmc", rr(9.5, 5, 37, 31, 2), c.url("tm"), "#78756b", c.o * 0.8)}
+      {lg(c, "tc", ["#f6fcff", "#cdeaf8"])}
+      <path d={rr(13, 8.5, 30, 24)} fill={c.url("tc")} stroke="#7fa9bd" strokeWidth={c.o * 0.6} />
+      {!c.sm && (
         <path
-          d="M6 28L11 25L15 27L20 17L25 22L29 14L34 20L38 16L42 18"
-          fill="none"
-          stroke="#58ff6e"
-          strokeWidth={c.sm ? 2.4 : 1.6}
-          strokeLinejoin="round"
+          d="M13 14.5H43M13 20.5H43M13 26.5H43M20.5 8.5V32.5M28 8.5V32.5M35.5 8.5V32.5"
+          stroke="#b9dcec"
+          strokeWidth={0.6}
         />
-      </>,
-      false,
-    ),
-  control: (c) =>
-    monitor(
-      c,
-      <>
-        {lg(c, "cs", ["#ffffff", "#d7e7f5"])}
-        <rect x={6} y={9} width={36} height={24} fill={c.url("cs")} />
-        {lg(c, "c1", ["#7fdc4a", "#2d8f17"])}
-        {lg(c, "c2", ["#59b6ff", "#1158c2"])}
-        {lg(c, "c3", ["#ffd84a", "#e08f00"])}
-        <rect x={9} y={21} width={4.5} height={10.5} fill={c.url("c1")} />
-        <rect x={15} y={15} width={4.5} height={16.5} fill={c.url("c2")} />
-        <rect x={21} y={24} width={4.5} height={7.5} fill={c.url("c3")} />
-        <circle cx={34.5} cy={19.5} r={6} fill={c.url("c2")} />
-        <path d="M34.5 19.5V13.5A6 6 0 0 1 40.5 19.5Z" fill={c.url("c3")} />
-        <path d="M34.5 19.5H40.5A6 6 0 0 1 36 25.3Z" fill={c.url("c1")} />
-      </>,
-    ),
+      )}
+      {lg(c, "tg", [
+        [0, "#38a8de", 0.75],
+        [1, "#7fcdf0", 0.35],
+      ])}
+      <path d="M13 22L17 24.5L21 15.5L25.5 21.5L30 18.5L35 25L39 20.5L43 23V32.5H13Z" fill={c.url("tg")} />
+      <path
+        d="M13 22L17 24.5L21 15.5L25.5 21.5L30 18.5L35 25L39 20.5L43 23"
+        fill="none"
+        stroke="#1b86c2"
+        strokeWidth={c.sm ? 2.6 : 1.5}
+      />
+    </g>
+  ),
+  control: (c) => (
+    <>
+      {rg(c, "ks", ["#ffffff", "#8d969f"], 0.4, 0.3, 0.8)}
+      <path
+        d="M13.5 44C13.5 37 18 33.5 24 33.5S34.5 37 34.5 44Z"
+        fill={c.url("ks")}
+        stroke="#66707a"
+        strokeWidth={c.o}
+      />
+      {lg(c, "kp", ["#7cc7f2", "#2a80c6"])}
+      {sh(c, "kpc", rr(3, 5, 42, 32, 2), c.url("kp"), "#1d5f99")}
+      {hi(c, 5, 43, 5, "#d9f2ff", 0.9)}
+      <circle cx={16} cy={18} r={6} fill="none" stroke="#fff" strokeWidth={3.6} />
+      <path d="M16 12A6 6 0 0 1 22 18" fill="none" stroke="#ff9a1f" strokeWidth={3.6} />
+      {[12, 20].flatMap((y) =>
+        [27, 35].map((x) => (
+          <rect key={`${x}${y}`} x={x} y={y} width={5.5} height={4.5} fill="#fff" opacity={x === 27 ? 1 : 0.75} />
+        )),
+      )}
+      {!c.sm && (
+        <>
+          <circle cx={10.5} cy={30} r={1.7} fill="#ffd34a" />
+          <circle cx={16} cy={30} r={1.7} fill="#8ee06a" />
+          <path d="M27 30H40.5" stroke="#fff" strokeWidth={1.6} opacity={0.8} />
+        </>
+      )}
+    </>
+  ),
   minesweeper: (c) => {
-    const spikes = [];
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      spikes.push(
+    // A steel mine covered in blunt horns, lit from the upper left.
+    const n = c.sm ? 10 : 14;
+    const rim = Array.from({ length: n }, (_, i) => {
+      const a = (i * 2 * Math.PI) / n;
+      const [x, y] = [Math.cos(a), Math.sin(a)];
+      const p = (r: number, side: number) =>
+        `${(24 + x * r - y * side).toFixed(2)} ${(24 + y * r + x * side).toFixed(2)}`;
+      const g = Math.round(78 + 130 * Math.max(0, Math.min(1, 0.5 - (x + y) * 0.42)));
+      return (
         <path
           key={i}
-          d={`M24 24L${(24 + 15.5 * Math.cos(a)).toFixed(2)} ${(24 + 15.5 * Math.sin(a)).toFixed(2)}`}
-          stroke="#111"
-          strokeWidth={i % 2 ? 2.4 : 3}
-        />,
+          d={`M${p(16, -3.4)}L${p(22.4, -1.1)}L${p(22.4, 1.1)}L${p(16, 3.4)}Z`}
+          fill={`rgb(${g} ${g} ${g + 4})`}
+          stroke="#34373b"
+          strokeWidth={c.sm ? 0 : 0.6}
+        />
       );
-    }
+    });
+    const knobs: [number, number][] = c.sm
+      ? []
+      : [
+          [24, 24],
+          ...[0, 1, 2, 3, 4, 5].map((i): [number, number] => {
+            const a = (i * Math.PI) / 3 + 0.3;
+            return [24 + 8.4 * Math.cos(a), 24 + 8.4 * Math.sin(a)];
+          }),
+          ...Array.from({ length: 11 }, (_, i): [number, number] => {
+            const a = (i * 2 * Math.PI) / 11;
+            return [24 + 14.6 * Math.cos(a), 24 + 14.6 * Math.sin(a)];
+          }),
+        ];
     return (
-      <>
-        {lg(c, "mt", ["#dcebfa", "#8fb6e2"])}
-        {sh(c, "mtc", rr(3, 3, 42, 42, 4.5), c.url("mt"), "#4f7fb4")}
-        {hi(c, 7.5, 40.5, 3, "#fff", 0.9)}
-        {spikes}
+      <g strokeLinejoin="round">
+        {rim}
         {rg(
           c,
           "mb",
           [
-            [0, "#7a7a7a"],
-            [0.5, "#262626"],
-            [1, "#000"],
+            [0, "#f4f5f6"],
+            [0.4, "#b3b6ba"],
+            [0.8, "#5f6367"],
+            [1, "#2c2e31"],
           ],
-          0.42,
-          0.4,
-          0.6,
-          0.35,
+          0.5,
+          0.5,
+          0.62,
           0.3,
+          0.26,
         )}
-        <circle cx={24} cy={24} r={10.5} fill={c.url("mb")} />
-        <circle cx={20.5} cy={20.5} r={c.sm ? 3 : 2.6} fill="#fff" opacity={0.95} />
-      </>
+        <circle cx={24} cy={24} r={18} fill={c.url("mb")} stroke="#34373b" strokeWidth={c.o * 0.5} />
+        {rg(c, "mk", ["#ffffff", "#c2c5c9", "#7b7f84"], 0.5, 0.5, 0.6, 0.32, 0.28)}
+        {knobs.map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x + 1} cy={y + 1.1} r={2.7} fill="#17191b" opacity={0.55} />
+            <circle cx={x} cy={y} r={2.2} fill={c.url("mk")} />
+          </g>
+        ))}
+        {c.sm && <circle cx={18} cy={18} r={4} fill="#fff" opacity={0.9} />}
+      </g>
     );
   },
   run: (c) => (
-    <>
-      {sh(c, "rw", rr(3, 9, 36, 33, 1.5), "#fdfdfd", "#5b6874")}
-      {lg(c, "rt", ["#5aaaf0", "#2066c0"])}
-      <rect x={3 + c.o} y={9 + c.o} width={36 - c.o * 2} height={6} fill={c.url("rt")} />
-      {!c.sm && lines(c, 7.5, [21, 27, 18], [21, 25.5, 30], "#b6bec7", 1.2)}
-      {lg(c, "ra", ["#9be36b", "#2f9a1e"], [0, 1, 1, 0])}
-      {sh(c, "rac", "M19.5 37.5L31 26L27 22H42V37L38 33L26.5 44.5Z", c.url("ra"), "#237416")}
-    </>
+    // A slanted blue window rushing to the right.
+    <g strokeLinejoin="round">
+      {lg(
+        c,
+        "rl",
+        [
+          [0, "#9fdcf8", 0.1],
+          [1, "#5fc0ee", 0.95],
+        ],
+        [0, 0, 11, 0],
+        true,
+      )}
+      <path
+        d={c.sm ? "M0 15H9M0 24H7.5M0 33H6" : "M2 13.6H9.5M0 18.2H8.6M1 22.8H7.6M0 27.4H6.6M1.4 32H5.6"}
+        stroke={c.url("rl")}
+        strokeWidth={c.sm ? 3 : 2}
+      />
+      {lg(c, "rb", ["#3cc4f5", "#1583da"])}
+      <path d="M10.4 9.5H46.5L40.6 38.5H4.5Z" fill={c.url("rb")} stroke="#1878bd" strokeWidth={c.o * 0.5} />
+      {lg(c, "ri", ["#e4f5fd", "#a9d9f5"])}
+      <path d="M12.8 12.5H42.9L38.2 35.5H8.1Z" fill={c.url("ri")} />
+      {lg(c, "rn", ["#36b8f0", "#1a86d8"])}
+      <path d="M16.2 16.6H37.8L34.9 31.2H13.3Z" fill={c.url("rn")} />
+      <path d="M18.4 20H33.4L32 27H17Z" fill="#fff" />
+    </g>
   ),
   windows: (c) => (
     <>
@@ -960,13 +1185,18 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   "file-rtf": (c) => (
     <>
       {page(c)}
+      {lg(c, "ra", ["#ffb35c", "#ee7a12"])}
       {c.sm ? (
-        <path d="M13.5 16.5H25.5" stroke="#2058b8" strokeWidth={3} />
+        <path d="M12 27L17 15H20L25 27H21.5L20.5 24H16.5L15.5 27Z" fill={c.url("ra")} />
       ) : (
-        <path d="M13.5 15H26" stroke="#2058b8" strokeWidth={3} />
+        <path
+          d="M18.4 14h2.2l4 10.4 1.4.5v1.1h-6.2v-1.1l1.4-.4-.8-2.3h-4.2l-.8 2.2 1.5.5v1.1h-4.9v-1.1l1.4-.5ZM18.2 17l-1.5 4h3Z"
+          fill={c.url("ra")}
+          fillRule="evenodd"
+        />
       )}
-      {lines(c, 13.5, [34.5, 30, 34.5, 27], c.sm ? [22.5, 28.5, 34.5, 40.5] : [22.5, 27, 31.5, 36], "#3c7fdb", 1.4)}
-      {!c.sm && <path d="M13.5 40.5H24" stroke="#e05a2a" strokeWidth={1.4} />}
+      {lines(c, 28.5, 34.5, c.sm ? [19.5, 25.5] : [17.5, 20.5, 23.5], "#3d78b4", 1.4)}
+      {lines(c, 13.5, [34.5, 30, 34.5, 27], c.sm ? [31.5, 37.5] : [29.5, 33, 36.5, 40], "#9aa3ab", 1.4)}
     </>
   ),
   "file-img": (c) => (
@@ -979,8 +1209,8 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   ),
   "file-url": (c) => (
     <>
-      <g transform="translate(3 0) scale(0.9)">{ieLogo(c)}</g>
-      {shortcut(c)}
+      {page(c)}
+      <g transform={c.sm ? "translate(6 9) scale(0.76)" : "translate(9 12) scale(0.68)"}>{ieLogo(c)}</g>
     </>
   ),
   "file-exe": (c) => (
@@ -1019,7 +1249,7 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   "file-lnk": (c) => (
     <>
       {page(c)}
-      {shortcut(c)}
+      {!c.sm && lines(c, 13.5, [27, 22.5], [15, 19.5], "#b0b8c0", 1.3)}
     </>
   ),
 
@@ -1358,30 +1588,137 @@ const DRAW: Record<ShellIconName, (c: Ctx) => ReactNode> = {
   ),
 };
 
-/** Recycle Bin: a translucent blue-grey mesh bin, optionally with crumpled paper. */
-function recycle(c: Ctx, full: boolean) {
-  const body = "M7.5 10.5A16.5 5 0 0 0 40.5 10.5L36.3 40.5Q35.8 44.5 24 44.5Q12.2 44.5 11.7 40.5Z";
-  const mesh = [];
-  if (!c.sm) {
-    for (let i = -4; i <= 4; i++) mesh.push(<path key={`v${i}`} d={`M${24 + i * 4} 12L${24 + i * 2.9} 45`} />);
-    for (let y = 18; y <= 42; y += 4.8) mesh.push(<path key={`h${y}`} d={`M6 ${y}Q24 ${y + 4.6} 42 ${y}`} />);
-  }
+/** This PC: a tower with a monitor turned toward it. */
+function pcTower(c: Ctx) {
   return (
+    <g strokeLinejoin="round">
+      {!c.sm && (
+        <>
+          {rg(c, "ps", [
+            [0, "#000", 0.3],
+            [1, "#000", 0],
+          ])}
+          <ellipse cx={27} cy={43} rx={20} ry={3.8} fill={c.url("ps")} />
+        </>
+      )}
+      {lg(c, "pt", ["#f3f5f7", "#a4adb6"], [0, 0, 1, 0])}
+      <path d="M2.5 10.5L12.5 8V41L2.5 37.5Z" fill={c.url("pt")} stroke="#5f6972" strokeWidth={c.o} />
+      {c.sm ? (
+        <rect x={4.5} y={27} width={3} height={3} fill="#3fc42c" />
+      ) : (
+        <>
+          <path d="M4.3 14L9 13M4.3 17.5L9 16.6" stroke="#6b757f" strokeWidth={1.2} />
+          <circle cx={5.6} cy={25} r={1.5} fill="#62e24a" stroke="#2f8a22" strokeWidth={0.6} />
+        </>
+      )}
+      {lg(c, "pn", ["#aab3bc", "#e6eaee"])}
+      <path d="M24.5 33.5L32.5 33L33 40H24Z" fill={c.url("pn")} stroke="#6b757f" strokeWidth={c.o * 0.7} />
+      {lg(c, "pb", ["#ffffff", "#aab3bc"])}
+      <ellipse cx={28.5} cy={40.8} rx={10} ry={3.2} fill={c.url("pb")} stroke="#6b757f" strokeWidth={c.o} />
+      {lg(c, "pz", ["#eef1f4", "#8d97a1"])}
+      <path d="M9.5 9L45.5 4.5L44 35.5L11.5 34.5Z" fill={c.url("pz")} stroke="#4f5963" strokeWidth={c.o} />
+      {lg(
+        c,
+        "pc",
+        [
+          [0, "#0a1a8c"],
+          [0.55, "#1f46d6"],
+          [1, "#5b9df8"],
+        ],
+        [0, 0, 1, 1],
+      )}
+      <path d="M12.5 11.4L42.8 7.6L41.6 32.3L14.1 31.5Z" fill={c.url("pc")} stroke="#0a1558" strokeWidth={c.o * 0.7} />
+      {!c.sm && <path d="M29 9.3L42.8 7.6L41.6 32.3L20 31.7Z" fill="#cfe6ff" opacity={0.28} />}
+    </g>
+  );
+}
+
+/** File Explorer (and Libraries): tabbed folders in a light blue stand. */
+function explorer(c: Ctx) {
+  const tab = (k: string, x: number, y: number, color: string) => (
     <>
-      {lg(c, "ri", ["#4f6476", "#9fb3c5"])}
-      <path d={ep(24, 10.5, 16.5, 5)} fill={c.url("ri")} />
+      <path
+        d={`M${x} ${y + 12}V${y + 1.2}Q${x} ${y} ${x + 1.2} ${y}H${x + 13.5}L${x + 16} ${y + 3}V${y + 12}Z`}
+        fill="#fffdf4"
+        stroke="#c2a24c"
+        strokeWidth={c.o * 0.8}
+      />
+      <rect x={x + 3} y={y + (c.sm ? 1.5 : 1.4)} width={c.sm ? 6 : 5} height={c.sm ? 3 : 2.6} rx={0.5} fill={color} />
+    </>
+  );
+  return (
+    <g strokeLinejoin="round">
+      {lg(c, "xk", ["#f3dc8c", "#dcb652"])}
+      <path d="M3.5 40V8Q3.5 6.5 5 6.5H43Q44.5 6.5 44.5 8V40Z" fill={c.url("xk")} stroke="#bf993a" strokeWidth={c.o} />
+      {tab("t1", 4.5, 3, "#2fa638")}
+      {tab("t2", 15.5, 6, "#d8402c")}
+      {tab("t3", 27.5, 9, "#2f86dc")}
+      {lg(c, "xf", [
+        [0, "#fdf0b8"],
+        [0.5, "#f8df8c"],
+        [1, "#eec65a"],
+      ])}
+      <path
+        d="M3 14.5Q3 13 4.5 13H15L18 15.5H44Q45.5 15.5 45.5 17V41Q45.5 42.5 44 42.5H4.5Q3 42.5 3 41Z"
+        fill={c.url("xf")}
+        stroke="#c39d3e"
+        strokeWidth={c.o}
+      />
+      {!c.sm && <path d="M4.5 14.6H14.5L17.5 17H44" fill="none" stroke="#fffbe2" strokeWidth={c.o} />}
+      {lg(c, "xs", [
+        [0, "#d9f4ff", 0.95],
+        [0.5, "#7fcdf2", 0.9],
+        [1, "#3a9ad8", 0.95],
+      ])}
+      <path
+        d="M8 46V31.5Q8 26 13.5 26H34.5Q40 26 40 31.5V46H31V37.5Q31 35 28.5 35H19.5Q17 35 17 37.5V46Z"
+        fill={c.url("xs")}
+        stroke="#2d7fb8"
+        strokeWidth={c.o}
+      />
+      {!c.sm && (
+        <>
+          <path
+            d="M9.8 44V31.8Q9.8 27.7 13.8 27.7H34.2Q38.2 27.7 38.2 31.8"
+            fill="none"
+            stroke="#fff"
+            strokeWidth={0.9}
+            opacity={0.85}
+          />
+          <path d="M14 22.5L15 28L20.5 29L15 30L14 35.5L13 30L7.5 29L13 28Z" fill="#fff" opacity={0.9} />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** Recycle Bin: a clear plastic bin with a silver rim and the recycling arrows, optionally with crumpled paper. */
+function recycle(c: Ctx, full: boolean) {
+  const body = "M8.5 9L39.5 9L35.5 40.5Q35 45.5 24 45.5T12.5 40.5Z";
+  // One of the three bent arrows; the others are turned copies.
+  const arrow = "M-3.2 -7.2L0.2 -9.3Q1.3 -9.9 2 -8.8L4.3 -5L6.3 -6.2L5.3 -0.3L-0.5 -2.3L1.5 -3.4L-0.3 -6.3L-1.8 -5.3Z";
+  return (
+    <g strokeLinejoin="round">
+      {!c.sm && (
+        <>
+          {rg(c, "rs", [
+            [0, "#000", 0.35],
+            [1, "#000", 0],
+          ])}
+          <ellipse cx={27} cy={44} rx={16} ry={3.5} fill={c.url("rs")} />
+        </>
+      )}
+      <path d={ep(24, 9, 15.5, 4.5)} fill="#8fa3b5" opacity={0.55} />
       {full && (
-        <g stroke="#6f7b87" strokeWidth={c.o} strokeLinejoin="round">
-          {lg(c, "rp", ["#ffffff", "#d3d9df"])}
-          <path d="M15 27L18 21L24 23L30 19.5L34.5 25L32 39H17Z" fill="#eef1f4" opacity={0.9} />
-          <path d="M10.5 12L11 6L16 4.5L19.5 7L21 3L26 1.5L28.5 5L33 3L37.5 6.5L37.5 12.5L24 20Z" fill={c.url("rp")} />
+        <g stroke="#8b96a1" strokeWidth={c.o * 0.8}>
+          {lg(c, "rp", ["#ffffff", "#d3dae1"])}
+          <path d="M11.5 14L15 20L12.5 27L17 34L15.5 41H33L31.5 33L35.5 25L34 18L36.5 13Z" fill="#edf1f5" />
+          <path
+            d="M10.5 11L10 6L15.5 4.5L19 6.5L21 2L27 1.5L29 5L33.5 3L38 6.5L37.5 11.5L31 15L24 13L16.5 15.5Z"
+            fill={c.url("rp")}
+          />
           {!c.sm && (
-            <path
-              d="M16 4.5L17 10M21 3L23.5 9.5M28.5 5L28 10.5M33 3L32.5 8.5"
-              fill="none"
-              stroke="#9aa5b0"
-              strokeWidth={c.o * 0.7}
-            />
+            <path d="M15.5 4.5L17.5 10L24 13M21 2L23.5 8.5M29 5L28 10.5L31 15M12.5 27L22 25L31.5 33" fill="none" />
           )}
         </g>
       )}
@@ -1389,33 +1726,55 @@ function recycle(c: Ctx, full: boolean) {
         c,
         "rb",
         [
-          [0, "#8ca2b6", 0.95],
-          [0.3, "#dfe9f2", full ? 0.7 : 0.85],
-          [0.5, "#f4f8fb", full ? 0.55 : 0.8],
-          [0.75, "#c9d7e3", full ? 0.7 : 0.85],
-          [1, "#7f97ad", 0.95],
+          [0, "#8fb0cc", 0.8],
+          [0.18, "#e6f1fa", 0.62],
+          [0.45, "#ffffff", 0.42],
+          [0.78, "#cfe0ee", 0.58],
+          [1, "#7d9cb8", 0.85],
         ],
         [0, 0, 1, 0],
       )}
-      <path d={body} fill={c.url("rb")} />
-      <clipPath id={c.id("rm")}>
-        <path d={body} />
-      </clipPath>
-      <g clipPath={c.url("rm")} fill="none" stroke="#6f879c" strokeWidth={0.6} opacity={0.55}>
-        {mesh}
+      <path d={body} fill={c.url("rb")} stroke="#6b8aa5" strokeWidth={c.o} />
+      {!c.sm && (
+        <>
+          {lg(c, "rf", ["#f5f7f9", "#a7b1bb"])}
+          <path d="M12.4 38.5Q24 42 35.7 38.5L35.4 41Q34.5 45 24 45T12.7 41Z" fill={c.url("rf")} opacity={0.95} />
+          <path d="M13 12.5L16 38" stroke="#fff" strokeWidth={1.6} opacity={0.75} />
+        </>
+      )}
+      <g transform="translate(24 27) scale(1.05 1.08)" fill="#2c7fd0" stroke="#1b5ea3" strokeWidth={c.sm ? 0 : 0.4}>
+        <path d={arrow} />
+        <path d={arrow} transform="rotate(120)" />
+        <path d={arrow} transform="rotate(240)" />
       </g>
-      <path d={body} fill="none" stroke="#5c7387" strokeWidth={c.o} strokeLinejoin="round" />
-      <path d={ep(24, 10.5, 16.5, 5)} fill="none" stroke="#5c7387" strokeWidth={c.o * 1.8} />
-      <path d={ep(24, 10.5, 16.5, 5)} fill="none" stroke="#e8f0f6" strokeWidth={c.o * 0.7} opacity={0.9} />
-    </>
+      {lg(c, "rr", ["#ffffff", "#8995a0"])}
+      <path d={ep(24, 9, 15.5, 4.5)} fill="none" stroke="#5f6d7a" strokeWidth={c.o * 1.2 + 1.7} />
+      <path d={ep(24, 9, 15.5, 4.5)} fill="none" stroke={c.url("rr")} strokeWidth={1.7} />
+    </g>
   );
 }
 
 /** Every icon name, in drawing order (for pickers and review sheets). */
 export const SHELL_ICON_NAMES = Object.keys(DRAW) as ShellIconName[];
 
+/** A picture from the folder, leaning in it. */
+const Snapshot = ({ href }: { href: string }) => (
+  <g transform={LEAN}>
+    <rect x={0} y={14} width={23} height={25} fill="#fff" stroke="#8f9db0" strokeWidth={0.7} />
+    <image href={href} x={1.5} y={15.5} width={20} height={22} preserveAspectRatio="xMidYMid slice" />
+  </g>
+);
+
+type IconProps = {
+  name: ShellIconName;
+  size?: number;
+  className?: string;
+  /** Folders: a picture that looks out from between the covers. */
+  picture?: string;
+};
+
 /** A colorful Windows 8 desktop icon. */
-export function ShellIcon({ name, size = 32, className }: { name: ShellIconName; size?: number; className?: string }) {
+export function ShellIcon({ name, size = 32, className, picture }: IconProps) {
   const uid = "si" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const c: Ctx = {
     id: (k) => uid + k,
@@ -1425,8 +1784,16 @@ export function ShellIcon({ name, size = 32, className }: { name: ShellIconName;
   };
   const draw = DRAW[name] ?? DRAW.file;
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      {draw(c)}
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      // Windows icons fill their box edge to edge; the drawings keep a small margin, trimmed above 20px.
+      viewBox={size > 20 ? "1.5 1.5 45 45" : "0 0 48 48"}
+      style={{ overflow: "visible" }}
+      aria-hidden="true"
+    >
+      {picture ? folder(c, { inner: <Snapshot href={picture} /> }) : draw(c)}
     </svg>
   );
 }

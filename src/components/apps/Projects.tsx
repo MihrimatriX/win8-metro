@@ -105,7 +105,7 @@ function ProjectsHub() {
       title={t("app.projects")}
       hero={
         <button className="store-hero" onClick={() => openApp("projects", featured.id)}>
-          <ProjectArt p={featured} animated />
+          <ProjectArt p={featured} variant={1} />
           <span className="store-hero-text">
             <Logo p={featured} />
             <span>{pick(lang, featured.tagline)}</span>

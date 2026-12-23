@@ -8,6 +8,7 @@ import { useOS } from "@/lib/os";
 import { app as appDef } from "@/lib/model";
 import { wm, TASKBAR_H, type Win } from "@/lib/wm";
 import { AppIcon } from "../icons/AppIcon";
+import { ShellIcon } from "../icons/ShellIcons";
 import { WinCtx, type WinApi } from "./ui";
 
 type Zone = "max" | "left" | "right" | null;
@@ -54,21 +55,23 @@ export function Window({
     null,
   );
   const [zone, setZone] = useState<Zone>(null);
+  const [quickBar, setQuickBar] = useState<HTMLElement | null>(null);
   const docked = win.max || !!win.snap;
   const def = win.app === "dialog" ? null : appDef(win.app);
   const title = win.title ?? (def ? t(def.title) : "");
-  const isDialog = win.app === "dialog" || !!win.owner;
+  const isDialog = win.app === "dialog" || win.app === "run" || win.app === "winver" || !!win.owner;
 
   const api = useMemo<WinApi>(
     () => ({
       id: win.id,
       win,
       focused,
-      setTitle: (s) => wm.setTitle(win.id, s),
+      setTitle: (s, icon) => wm.setTitle(win.id, s, icon),
       close: () => wm.close(win.id),
       minimize: () => wm.minimize(win.id),
+      quickBar,
     }),
-    [win, focused],
+    [win, focused, quickBar],
   );
 
   // ---- move ----
@@ -174,7 +177,14 @@ export function Window({
           onPointerUp={onUp}
           onDoubleClick={() => wm.toggleMax(win.id)}
         >
-          <span className="w8-titlebar-icon">{def && <AppIcon id={def.id} size={16} />}</span>
+          <span className="w8-titlebar-icon">
+            {win.icon ? (
+              <ShellIcon name={win.icon} size={16} />
+            ) : (
+              def && def.id !== "winver" && <AppIcon id={def.id} size={16} />
+            )}
+          </span>
+          <span className="w8-quick" ref={setQuickBar} />
           <span className="w8-titlebar-text">
             <span>{title}</span>
           </span>

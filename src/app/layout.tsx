@@ -46,7 +46,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1b0f4a",
+  themeColor: "#1f0068",
 };
 
 const FONTS =

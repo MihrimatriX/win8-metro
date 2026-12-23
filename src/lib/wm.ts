@@ -4,7 +4,7 @@
  * dragging one window doesn't re-render the whole OS.
  */
 import { useSyncExternalStore } from "react";
-import type { DesktopAppId } from "./model";
+import type { DesktopAppId, ShellIconName } from "./model";
 
 export type Snap = "left" | "right";
 /** Desktop programs, plus "dialog" for message boxes and file pickers owned by another window. */
@@ -17,6 +17,8 @@ export type Win = {
   arg?: string;
   /** Title set by the app (falls back to the app name). */
   title?: string;
+  /** Title bar icon when it is not the program's own (File Explorer shows the open folder's). */
+  icon?: ShellIconName;
   x: number;
   y: number;
   w: number;
@@ -61,7 +63,7 @@ const SIZES: Partial<Record<WinApp, [number, number]>> = {
   notepad: [640, 460],
   wordpad: [820, 560],
   paint: [1100, 640],
-  calc: [228, 322],
+  calc: [252, 334],
   cmd: [680, 400],
   taskmgr: [560, 520],
   control: [860, 560],
@@ -181,9 +183,9 @@ export const wm = {
   patch(id: string, p: Partial<Win>) {
     set({ wins: state.wins.map((w) => (w.id === id ? { ...w, ...p } : w)) });
   },
-  setTitle(id: string, title: string) {
+  setTitle(id: string, title: string, icon?: ShellIconName) {
     const w = state.wins.find((x) => x.id === id);
-    if (w && w.title !== title) wm.patch(id, { title });
+    if (w && (w.title !== title || w.icon !== icon)) wm.patch(id, { title, icon });
   },
   minimize(id: string) {
     const ids = new Set([id, ...state.wins.filter((w) => w.owner === id).map((w) => w.id)]);

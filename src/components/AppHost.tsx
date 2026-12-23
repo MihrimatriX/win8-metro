@@ -7,6 +7,7 @@ import { sound } from "@/lib/sound";
 import { projects } from "@/content/portfolio";
 import { Icon } from "./Icons";
 import { Pattern } from "./Lock";
+import { justLanded } from "./LaunchFx";
 import { useLauncher } from "./Start";
 import { useTileMeta } from "./Tiles";
 import { ProjectsApp } from "./apps/Projects";
@@ -28,9 +29,13 @@ import { AlarmsApp } from "./metro/Alarms";
 import { SoundRecorderApp } from "./metro/SoundRecorder";
 import { VideoApp } from "./metro/Video";
 import { SkyDriveApp } from "./metro/SkyDrive";
+import { PeopleApp } from "./metro/People";
+import { FoodApp } from "./metro/Food";
+import { HealthApp } from "./metro/Health";
+import { HelpApp } from "./metro/Help";
 import { AppIcon } from "./icons/AppIcon";
 
-/** Metro (Windows Store) apps. Desktop programs open in windows instead (components/desktop). */
+/** Metro (Windows Store) apps. Desktop programs open in windows instead (src/components/desktop). */
 const APP_COMPONENTS: Partial<Record<AppId, (p: { param?: string }) => ReactNode>> = {
   projects: ProjectsApp,
   mail: MailApp,
@@ -51,22 +56,30 @@ const APP_COMPONENTS: Partial<Record<AppId, (p: { param?: string }) => ReactNode
   soundrec: SoundRecorderApp,
   video: VideoApp,
   skydrive: SkyDriveApp,
+  people: PeopleApp,
+  food: FoodApp,
+  health: HealthApp,
+  help: HelpApp,
 };
 
 export function AppHost({ view }: { view: Extract<View, { kind: "app" }> }) {
-  const { phone } = useOS();
+  const { phone, running } = useOS();
   const a = app(view.app);
-  const [splash, setSplash] = useState(view.app !== "desktop");
+  const [splash, setSplash] = useState(() => view.app !== "desktop" && !running.has(view.app));
+  const [landed] = useState(justLanded);
   // Dragging the app down from the top edge: it shrinks into a card that follows the pointer; drop it low to close.
-  const [pull, setPull] = useState<{ dx: number; dy: number; closing?: boolean } | null>(null);
+  const [pull, setPull] = useState<Pull | null>(null);
   useEffect(() => {
     if (!splash) return;
-    const id = window.setTimeout(() => setSplash(false), 950);
+    const id = window.setTimeout(() => {
+      running.add(view.app);
+      setSplash(false);
+    }, 950);
     return () => window.clearTimeout(id);
-  }, [splash]);
+  }, [splash, running, view.app]);
   const Comp = APP_COMPONENTS[view.app];
   const s = pull ? Math.max(0.28, 1 - pull.dy / 260) : 1;
-  return (
+  const box = (
     <div
       className={`app app-${view.app} ${pull ? "pulled" : ""} ${pull?.closing ? "closing" : ""}`}
       style={
@@ -77,8 +90,8 @@ export function AppHost({ view }: { view: Extract<View, { kind: "app" }> }) {
       }
     >
       {splash ? (
-        <div className="splash" style={{ background: a.color }}>
-          <AppIcon id={a.id} size={120} strokeWidth={1.1} />
+        <div className={`splash ${landed ? "landed" : ""}`} style={{ background: a.color }}>
+          <AppIcon id={a.id} size={150} plate />
         </div>
       ) : (
         <div className="app-body" key={view.param ?? "root"}>
@@ -88,17 +101,26 @@ export function AppHost({ view }: { view: Extract<View, { kind: "app" }> }) {
       {!phone && view.app !== "desktop" && <TitleBar id={view.app} onPull={setPull} />}
     </div>
   );
+  return (
+    <>
+      {pull?.side && <div className={`snap-hint ${pull.side}`} />}
+      {box}
+    </>
+  );
 }
 
-/** Win8.1 Update title bar: hover the top edge to reveal minimize / close; grab the edge and drag down to close. */
-function TitleBar({
-  id,
-  onPull,
-}: {
-  id: AppId;
-  onPull: (p: { dx: number; dy: number; closing?: boolean } | null) => void;
-}) {
-  const { t, open, closeApp } = useOS();
+type Side = "left" | "right";
+type Pull = { dx: number; dy: number; closing?: boolean; side?: Side | null };
+/** Snapping needs room for two apps. */
+const sideAt = (x: number): Side | null =>
+  window.innerWidth < 1000 ? null : x < window.innerWidth * 0.2 ? "left" : x > window.innerWidth * 0.8 ? "right" : null;
+
+/**
+ * Win8.1 Update title bar: hover the top edge to reveal minimize / close. Grab the edge and drag: down to close the app,
+ * or to a side to snap it there.
+ */
+function TitleBar({ id, onPull }: { id: AppId; onPull: (p: Pull | null) => void }) {
+  const { t, open, closeApp, snapApp, view } = useOS();
   const a = app(id);
   const [show, setShow] = useState(false);
   const hide = useRef(0);
@@ -122,13 +144,17 @@ function TitleBar({
     if (!d.moved && dy < 8) return;
     d.moved = true;
     setShow(false);
-    onPull({ dx: e.clientX - d.x, dy });
+    onPull({ dx: e.clientX - d.x, dy, side: sideAt(e.clientX) });
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
     if (!d?.moved) return;
-    if (e.clientY > window.innerHeight * 0.6) close();
+    const side = sideAt(e.clientX);
+    if (side && view.kind === "app") {
+      onPull(null);
+      snapApp(view, side);
+    } else if (e.clientY > window.innerHeight * 0.6) close();
     else onPull(null);
   };
 
@@ -261,6 +287,7 @@ export function Hub({
 }
 
 function Pivot({ title, sections }: { title: string; sections: Section[] }) {
+  const { lang } = useOS();
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const head = useRef<HTMLDivElement>(null);
@@ -290,11 +317,11 @@ function Pivot({ title, sections }: { title: string; sections: Section[] }) {
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) go(i + (dx < 0 ? 1 : -1));
       }}
     >
-      <div className="pivot-app">{title.toLocaleUpperCase()}</div>
+      <div className="pivot-app">{title.toLocaleUpperCase(lang)}</div>
       <div className="pivot-heads" ref={head}>
         {sections.map((x, k) => (
           <button key={x.id} className={k === i ? "on" : ""} onClick={() => go(k)}>
-            {x.title.toLocaleLowerCase()}
+            {x.title.toLocaleLowerCase(lang)}
           </button>
         ))}
       </div>
@@ -409,7 +436,7 @@ export function AppsView() {
                   data-nav
                 >
                   <span className="appsview-icon" style={{ background: m.color }}>
-                    {m.app ? <AppIcon id={m.app} size={22} /> : <Icon name={m.icon} size={22} />}
+                    {m.app ? <AppIcon id={m.app} size={32} plate /> : <Icon name={m.icon} size={32} />}
                   </span>
                   <span>{m.title}</span>
                 </button>

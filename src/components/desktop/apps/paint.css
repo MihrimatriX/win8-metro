@@ -21,27 +21,6 @@
 }
 
 /* quick access: undo / redo */
-.pt-qat {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  margin-right: 4px;
-}
-.pt-qat button {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 1px solid transparent;
-}
-.pt-qat button:hover:not(:disabled) {
-  background: #e5f3ff;
-  border-color: #cde6f7;
-}
-.pt-qat button:disabled {
-  opacity: 0.4;
-}
-
 /* small square ribbon buttons: tools, shapes, font styles */
 .pt-tb {
   width: 22px;

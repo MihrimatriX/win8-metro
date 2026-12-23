@@ -1,6 +1,6 @@
 "use client";
 /** Hot corners, the charms bar with its clock overlay, the charm panes (search, share, devices, settings, personalize) and toasts. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useOS, useTick, type View } from "@/lib/os";
 import { longDate, pick, time, dayName, type Key } from "@/lib/i18n";
 import {
@@ -20,12 +20,15 @@ import { nodeIcon, useOpenPath } from "./desktop/shell";
 import { sound } from "@/lib/sound";
 import { achievements, media, projects } from "@/content/portfolio";
 import { SITE_NAME } from "@/lib/site";
+import { clearLive } from "@/lib/live";
+import { NetworkPane } from "./desktop/NetworkPane";
+import { QuickSettings } from "./Quick";
 import { Icon } from "./Icons";
 import { CoverArt } from "./CoverArt";
 
 export function Charms() {
   const os = useOS();
-  const { charm, setCharm, view, recent, open, phone, t } = os;
+  const { charm, setCharm, view, recent, open, phone, t, cornerCharms, cornerSwitch } = os;
   const [peek, setPeek] = useState(false);
   const [left, setLeft] = useState<null | "top" | "bottom" | "list">(null);
   const [winx, setWinx] = useState(false);
@@ -68,6 +71,13 @@ export function Charms() {
     window.clearTimeout(leaveTimer.current);
     if (!charm) setPeek(true);
   };
+  const enterBar = () => {
+    window.clearTimeout(leaveTimer.current);
+    if (peek || charm === "bar") {
+      setCharm("bar");
+      setPeek(false);
+    }
+  };
   const leaveBar = () => {
     leaveTimer.current = window.setTimeout(() => {
       setPeek(false);
@@ -80,9 +90,9 @@ export function Charms() {
 
   return (
     <>
-      <div className="corner corner-tr" onMouseEnter={enterCorner} />
+      {cornerCharms && <div className="corner corner-tr" onMouseEnter={enterCorner} />}
       <div className="corner corner-br" onMouseEnter={enterCorner} />
-      <div className="corner corner-tl" onMouseEnter={() => prevApp && setLeft("top")} />
+      {cornerSwitch && <div className="corner corner-tl" onMouseEnter={() => prevApp && setLeft("top")} />}
       {!(view.kind === "app" && view.app === "desktop") && (
         <div
           className="corner corner-bl"
@@ -149,13 +159,9 @@ export function Charms() {
 
       <div
         className={`charms ${showBar ? "show" : ""} ${charm === "bar" ? "solid" : ""}`}
-        onMouseEnter={() => {
-          window.clearTimeout(leaveTimer.current);
-          if (peek || charm === "bar") {
-            setCharm("bar");
-            setPeek(false);
-          }
-        }}
+        onMouseEnter={enterBar}
+        // The enter event is missed when the bar slides in under a pointer while the page is still busy.
+        onMouseMove={(e) => peek && (e.movementX || e.movementY) && enterBar()}
         onMouseLeave={leaveBar}
         aria-hidden={!showBar}
       >
@@ -186,18 +192,20 @@ export function Charms() {
             }}
             tabIndex={showBar ? 0 : -1}
           >
-            <Icon name={icon} size={icon === "start" ? 34 : 28} strokeWidth={1.5} />
+            <Icon name={icon} size={48} />
             <span>{t(label)}</span>
           </button>
         ))}
       </div>
       {charm === "bar" && <ClockOverlay />}
-      {charm && charm !== "bar" && <div className="pane-scrim" onClick={() => setCharm(null)} />}
+      {charm && charm !== "bar" && charm !== "network" && <div className="pane-scrim" onClick={() => setCharm(null)} />}
       {charm === "search" && <SearchPane />}
       {charm === "share" && <SharePane />}
       {charm === "devices" && <DevicesPane />}
       {charm === "settings" && <SettingsPane />}
       {charm === "personalize" && <PersonalizePane />}
+      {charm === "tiles" && <TilesPane />}
+      {charm === "network" && <NetworkPane onClose={() => setCharm(null)} />}
     </>
   );
 }
@@ -257,19 +265,51 @@ export function PowerUserMenu({ onClose, bottom = 0 }: { onClose: () => void; bo
 }
 
 function SwitchThumb({ v, onPick, inList }: { v: View; onPick: (v: View) => void; inList?: boolean }) {
-  const { t } = useOS();
+  const { t, snapApp, closeApp } = useOS();
+  const [menu, setMenu] = useState(false);
   if (v.kind !== "app") return null;
   const a = app(v.app);
+  const wide = window.innerWidth >= 1000;
+  const items: [string, () => void][] = [
+    ...(wide
+      ? ([
+          [t("snap.left"), () => snapApp(v, "left")],
+          [t("snap.right"), () => snapApp(v, "right")],
+        ] as [string, () => void][])
+      : []),
+    [t("win.close"), () => closeApp(v.app)],
+  ];
   return (
-    <button
-      className={`switch-thumb ${inList ? "in-list" : ""}`}
-      style={{ background: a.color }}
-      onClick={() => onPick(v)}
-      title={t(a.title)}
-    >
-      <AppIcon id={a.id} size={inList ? 30 : 40} />
-      {!inList && <span>{t(a.title)}</span>}
-    </button>
+    <div className={`switch-item ${inList ? "in-list" : ""}`}>
+      <button
+        className={`switch-thumb ${inList ? "in-list" : ""}`}
+        style={{ background: a.color }}
+        onClick={() => onPick(v)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu((m) => !m);
+        }}
+        title={t(a.title)}
+      >
+        <AppIcon id={a.id} size={inList ? 32 : 48} plate />
+        {!inList && <span>{t(a.title)}</span>}
+      </button>
+      {menu && (
+        <div className="flyout">
+          {items.map(([label, fn]) => (
+            <button
+              key={label}
+              onClick={() => {
+                setMenu(false);
+                fn();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -425,17 +465,17 @@ export function useSearch(q: string, files = false): Hit[] {
 }
 
 function SearchPane() {
-  const { t, open, setCharm, toast } = useOS();
-  const [q, setQ] = useState("");
+  const { t, open, setCharm, toast, searchSeed } = useOS();
+  const [q, setQ] = useState(searchSeed);
   const input = useRef<HTMLInputElement>(null);
   const hits = useSearch(q, true);
   const openPath = useOpenPath();
 
-  useEffect(() => {
-    input.current?.focus({ preventScroll: true });
-    const onSeed = (e: Event) => setQ((x) => x + String((e as CustomEvent).detail ?? ""));
-    window.addEventListener("metro:search", onSeed);
-    return () => window.removeEventListener("metro:search", onSeed);
+  // Focus before the next key arrives, with the caret after what was already typed on Start.
+  useLayoutEffect(() => {
+    const el = input.current;
+    el?.focus({ preventScroll: true });
+    el?.setSelectionRange(el.value.length, el.value.length);
   }, []);
 
   const go = (h: Hit) => {
@@ -484,11 +524,11 @@ function SearchPane() {
           <button key={h.id} className="search-hit" onClick={() => go(h)}>
             <span className="search-hit-icon" style={{ background: h.color }}>
               {h.art ? (
-                <CoverArt seed={h.art.seed} motif={h.art.motif} palette={h.art.palette} />
+                <CoverArt seed={h.art.seed} motif={h.art.motif} palette={h.art.palette} small />
               ) : h.shell ? (
-                <ShellIcon name={h.shell} size={24} />
+                <ShellIcon name={h.shell} size={32} />
               ) : h.app ? (
-                <AppIcon id={h.app} size={h.app && app(h.app).kind === "desktop" ? 24 : 20} />
+                <AppIcon id={h.app} size={30} plate />
               ) : (
                 <Icon name={h.icon} size={20} />
               )}
@@ -589,58 +629,33 @@ function DevicesPane() {
 }
 
 function SettingsPane() {
-  const os = useOS();
-  const { t, lang, setPref, sfx, motion, setCharm, power, view, openApp } = os;
-  const [powerMenu, setPowerMenu] = useState(false);
-  const context = view.kind === "app" ? t(app(view.app).title) : t("start");
+  const { t, setCharm, view, openApp, open } = useOS();
+  const app_ = view.kind === "app" ? view.app : null;
+  const links: [string, () => void][] =
+    app_ === "desktop"
+      ? [
+          [t("app.control"), () => open({ kind: "app", app: "control" })],
+          [t("settings.personalize"), () => open({ kind: "app", app: "control", param: "personalize" })],
+          [t("pc.pcInfo"), () => open({ kind: "app", app: "control", param: "system" })],
+          [t("settings.help"), () => openApp("help")],
+        ]
+      : [
+          [t("settings.personalize"), () => setCharm("personalize")],
+          [t("settings.tiles"), () => setCharm("tiles")],
+          [t("settings.help"), () => openApp("help")],
+        ];
   return (
     <Pane title={t("settings.title")} className="pane-settings">
-      <p className="pane-sub">{context}</p>
+      <p className="pane-sub">{app_ ? t(app(app_).title) : t("start")}</p>
       <div className="pane-links">
-        <button onClick={() => setCharm("personalize")}>{t("settings.personalize")}</button>
-        <button onClick={() => openApp("settings", "personalize")}>{t("settings.tiles")}</button>
-        <button onClick={() => openApp("settings", "pcinfo")}>{t("settings.help")}</button>
+        {links.map(([label, fn]) => (
+          <button key={label} onClick={fn}>
+            {label}
+          </button>
+        ))}
       </div>
       <div className="pane-quick">
-        <div className="quick-grid">
-          <button className="quick on" onClick={() => {}}>
-            <Icon name="wifi" size={26} />
-            <span>{lang === "tr" ? "Bağlı" : "Connected"}</span>
-          </button>
-          <button className={`quick ${sfx ? "on" : ""}`} onClick={() => setPref("sfx", !sfx)}>
-            <Icon name={sfx ? "volume" : "mute"} size={26} />
-            <span>{t("settings.sound")}</span>
-          </button>
-          <button
-            className={`quick ${motion === "full" ? "on" : ""}`}
-            onClick={() => setPref("motion", motion === "full" ? "reduced" : "full")}
-          >
-            <Icon name="motion" size={26} />
-            <span>{t("settings.motion")}</span>
-          </button>
-          <button className="quick on" onClick={() => setCharm("personalize")}>
-            <Icon name="brush" size={26} />
-            <span>{t("settings.personalize")}</span>
-          </button>
-          <div className="quick-wrap">
-            <button className="quick on" onClick={() => setPowerMenu((m) => !m)}>
-              <Icon name="power" size={26} />
-              <span>{t("settings.power")}</span>
-            </button>
-            {powerMenu && (
-              <div className="flyout flyout-up">
-                <button onClick={() => power("sleep")}>{t("power.sleep")}</button>
-                <button onClick={() => power("shutdown")}>{t("power.off")}</button>
-                <button onClick={() => power("restart")}>{t("power.restart")}</button>
-                <button onClick={() => power("signout")}>{t("power.signout")}</button>
-              </div>
-            )}
-          </div>
-          <button className="quick on" onClick={() => setPref("lang", lang === "tr" ? "en" : "tr")}>
-            <span className="quick-lang">{lang === "tr" ? "TUR" : "ENG"}</span>
-            <span>{t("settings.language")}</span>
-          </button>
-        </div>
+        <QuickSettings />
         <button className="pane-pc" onClick={() => openApp("settings")}>
           {t("settings.pcSettings")}
         </button>
@@ -649,11 +664,42 @@ function SettingsPane() {
   );
 }
 
+/** Settings charm → Tiles. */
+function TilesPane() {
+  const { t, setCharm, moreTiles, setPref, toast } = useOS();
+  return (
+    <Pane title={t("settings.tiles")} className="pane-settings" onBack={() => setCharm("settings")}>
+      <h3>{t("tiles.more")}</h3>
+      <div className="pane-toggle">
+        <button
+          className={`toggle ${moreTiles ? "on" : ""}`}
+          role="switch"
+          aria-checked={moreTiles}
+          aria-label={t("tiles.more")}
+          onClick={() => setPref("moreTiles", !moreTiles)}
+        >
+          <i />
+        </button>
+        <span>{t(moreTiles ? "on" : "off")}</span>
+      </div>
+      <h3>{t("tiles.clear")}</h3>
+      <button
+        className="btn pane-btn"
+        onClick={() => {
+          clearLive();
+          toast({ title: t("tiles.cleared"), body: "", color: "var(--accent)", icon: "start" });
+        }}
+      >
+        {t("tiles.clearGo")}
+      </button>
+    </Pane>
+  );
+}
+
 function PersonalizePane() {
-  const { t, setPref, color, pattern, setCharm } = useOS();
+  const { t, setPref, color, accent, pattern, setCharm } = useOS();
   return (
     <Pane title={t("settings.personalize")} className="pane-settings" onBack={() => setCharm("settings")}>
-      <h3>{t("settings.background")}</h3>
       <div className="pat-grid">
         {PATTERNS.map((p) => (
           <button
@@ -667,28 +713,26 @@ function PersonalizePane() {
         ))}
       </div>
       <h3>{t("settings.bgColor")}</h3>
-      <div className="swatches">
+      <div className="swatches palette">
         {COLORS.map((c, i) => (
           <button
             key={i}
             className={`swatch ${color === i ? "on" : ""}`}
             style={{ background: c.bg }}
             onClick={() => setPref("color", i)}
-            aria-label={`${i + 1}`}
-          >
-            <i style={{ background: c.accent }} />
-          </button>
+            aria-label={c.bg}
+          />
         ))}
       </div>
       <h3>{t("settings.accent")}</h3>
-      <div className="swatches">
+      <div className="swatches palette">
         {COLORS.map((c, i) => (
           <button
             key={i}
-            className={`swatch ${color === i ? "on" : ""}`}
+            className={`swatch ${accent === i ? "on" : ""}`}
             style={{ background: c.accent }}
-            onClick={() => setPref("color", i)}
-            aria-label={`${i + 1}`}
+            onClick={() => setPref("accent", i)}
+            aria-label={c.accent}
           />
         ))}
       </div>
@@ -764,6 +808,27 @@ export function Toasts() {
           <span className="toast-text">
             <strong>{x.title}</strong>
             <span>{x.body}</span>
+            {x.buttons && (
+              <span className="toast-btns">
+                {x.buttons.map((b) => (
+                  <span
+                    key={b.label}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      b.run();
+                      dismissToast(x.id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") e.currentTarget.click();
+                    }}
+                  >
+                    {b.label}
+                  </span>
+                ))}
+              </span>
+            )}
           </span>
           <span
             className="toast-close"

@@ -99,12 +99,6 @@
   gap: 5px;
   white-space: nowrap;
 }
-.wp-help {
-  width: 22px;
-  color: #1e70c8;
-  font-weight: 600;
-}
-
 /* ruler and workspace share the same centered canvas, so the ruler lines up with the page */
 .wp-ruler {
   flex: none;

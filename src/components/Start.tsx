@@ -8,6 +8,7 @@ import {
   defaultTiles,
   isDesktopApp,
   moveTile,
+  packTiles,
   sizesFor,
   type DesktopAppId,
   type GroupId,
@@ -19,6 +20,7 @@ import { sound } from "@/lib/sound";
 import { owner } from "@/content/portfolio";
 import { Icon } from "./Icons";
 import { Avatar, Pattern } from "./Lock";
+import { FLIGHT, flyTile } from "./LaunchFx";
 import { TileFace, useTileMeta, type TileMeta } from "./Tiles";
 
 /** Move focus to the nearest focusable element in a direction (keyboard / arrow navigation). */
@@ -72,14 +74,16 @@ type TileProps = {
   index: number;
   selected: boolean;
   onSelect: (key: string) => void;
-  onOpen: (meta: TileMeta) => void;
+  onOpen: (meta: TileMeta, el?: HTMLElement) => void;
   selecting: boolean;
+  /** Where Start puts the tile in its group (zero-based small cells); the phone lets the grid flow. */
+  at?: { col: number; row: number };
   /** Start only: pick the tile up to move it (mouse drag, or a vertical "cross-slide" on touch). */
   onDragStart?: (key: string, e: React.PointerEvent<HTMLButtonElement>) => void;
   dragging?: boolean;
 };
 
-export function Tile({ tile, index, selected, onSelect, onOpen, selecting, onDragStart, dragging }: TileProps) {
+export function Tile({ tile, index, selected, onSelect, onOpen, selecting, at, onDragStart, dragging }: TileProps) {
   const meta = useTileMeta()(tile.key);
   const [w, h] = SPAN[tile.size];
   const press = useRef<{ timer: number; long: boolean; x: number; y: number } | null>(null);
@@ -124,8 +128,8 @@ export function Tile({ tile, index, selected, onSelect, onOpen, selecting, onDra
       className={`tile size-${tile.size} ${selected ? "selected" : ""} ${tilt ? "pressed" : ""} ${dragging ? "dragging" : ""}`}
       style={
         {
-          gridColumn: `span ${w}`,
-          gridRow: `span ${h}`,
+          gridColumn: at ? `${at.col + 1} / span ${w}` : `span ${w}`,
+          gridRow: at ? `${at.row + 1} / span ${h}` : `span ${h}`,
           "--c": meta.color,
           "--d": `${Math.min(index, 30) * 28}ms`,
           "--rx": `${tilt?.rx ?? 0}deg`,
@@ -144,13 +148,13 @@ export function Tile({ tile, index, selected, onSelect, onOpen, selecting, onDra
         e.stopPropagation();
         onSelect(tile.key);
       }}
-      onClick={() => {
+      onClick={(e) => {
         if (press.current?.long) {
           press.current = null;
           return;
         }
         if (selecting) onSelect(tile.key);
-        else onOpen(meta);
+        else onOpen(meta, e.currentTarget);
       }}
       aria-label={meta.title}
     >
@@ -167,11 +171,11 @@ export function Tile({ tile, index, selected, onSelect, onOpen, selecting, onDra
   );
 }
 
-/** Launch something from a tile: links open in a tab, apps get the launch animation. */
+/** Launch something from a tile: links open in a tab, Store apps turn over and grow into their splash screen. */
 export function useLauncher(onLaunchStart?: () => void) {
-  const { open, toast, t } = useOS();
+  const { open, toast, t, motion, phone } = useOS();
   return useCallback(
-    (meta: TileMeta) => {
+    (meta: TileMeta, el?: HTMLElement) => {
       if (meta.url !== undefined) {
         if (!meta.url || meta.url === "#") {
           sound.error();
@@ -187,15 +191,22 @@ export function useLauncher(onLaunchStart?: () => void) {
       sound.open();
       onLaunchStart?.();
       const v: View = meta.view;
-      window.setTimeout(() => open(v), 230);
+      const id = v.kind === "app" ? v.app : null;
+      const flies = el && id && id !== "desktop" && !isDesktopApp(id) && !phone && motion === "full";
+      if (flies) {
+        flyTile({ rect: el.getBoundingClientRect(), color: meta.color, app: id });
+        el.classList.add("flown");
+        window.setTimeout(() => el.classList.remove("flown"), FLIGHT + 300);
+      }
+      window.setTimeout(() => open(v), flies ? FLIGHT : 230);
     },
-    [open, toast, t, onLaunchStart],
+    [open, toast, t, motion, phone, onLaunchStart],
   );
 }
 
 export function StartScreen({ hidden }: { hidden: boolean }) {
   const os = useOS();
-  const { t, tiles, setTiles, setCharm, user, power, earn, open, groupNames, setPref } = os;
+  const { t, tiles, setTiles, setCharm, user, power, earn, open, groupNames, setPref, moreTiles } = os;
   const [naming, setNaming] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -209,7 +220,7 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
   const [zoomScale, setZoomScale] = useState(0.3);
   const [launching, setLaunching] = useState(false);
   const [entering, setEntering] = useState(true);
-  const [grid, setGrid] = useState({ u: 70, g: 8, rows: 8 });
+  const [grid, setGrid] = useState({ u: 70, g: 10, rows: 8 });
   const [drag, setDrag] = useState<{
     key: string;
     ox: number;
@@ -222,20 +233,24 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
   const ghost = useRef<HTMLDivElement>(null);
   const tileMeta = useTileMeta();
 
-  // Size the tile unit from the window height, like Windows picks the number of rows.
+  // Windows keeps tiles at a fixed size (a medium tile is 150px, or 120px at the 80% scale used on small screens and by
+  // "Show more tiles") and picks how many rows fit.
   useLayoutEffect(() => {
     const fit = () => {
       const h = window.innerHeight;
-      const avail = h - (h < 640 ? 112 : 150) - 64;
-      const rows = avail >= 8 * 58 + 7 * 8 ? 8 : 6;
-      const g = Math.max(5, Math.round(avail / rows / 11));
-      const u = Math.max(40, Math.min(92, Math.floor((avail - (rows - 1) * g) / rows)));
-      setGrid({ u, g, rows });
+      const avail = h - (h <= 640 ? 112 : 150) - 58;
+      const fits = (u: number, g: number) => Math.floor((avail + g) / (2 * (u + g))) * 2;
+      const small = moreTiles || fits(70, 10) < 8;
+      const [u, g] = small ? [56, 8] : [70, 10];
+      const rows = fits(u, g);
+      if (rows >= 4) setGrid({ u, g, rows });
+      // Very short windows: two rows of medium tiles, as big as they can be.
+      else setGrid({ u: Math.max(30, Math.floor((avail - 18) / 4)), g: 6, rows: 4 });
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [moreTiles]);
 
   // Replay the fly-in every time Start comes back: drop the classes during render, re-add them a frame later.
   const [wasHidden, setWasHidden] = useState(hidden);
@@ -431,7 +446,7 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
             aria-label={t("settings.power")}
             title={t("settings.power")}
           >
-            <Icon name="power" size={20} />
+            <Icon name="power" size={24} />
           </button>
           <button
             className="icon-btn"
@@ -439,7 +454,7 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
             aria-label={t("charm.search")}
             title={t("charm.search")}
           >
-            <Icon name="search" size={20} />
+            <Icon name="search" size={24} />
           </button>
           {powerMenu && (
             <div className="flyout flyout-power">
@@ -484,10 +499,11 @@ export function StartScreen({ hidden }: { hidden: boolean }) {
                   <h2 className="group-title">{groupNames[g.id] ?? t(g.title)}</h2>
                 )}
                 <div className="group-grid">
-                  {list.map((tile) => (
+                  {packTiles(list, grid.rows).map(({ tile, col, row }) => (
                     <Tile
                       key={tile.key}
                       tile={tile}
+                      at={{ col, row }}
                       index={idx++}
                       selected={selected.includes(tile.key)}
                       selecting={selected.length > 0}

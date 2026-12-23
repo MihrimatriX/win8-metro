@@ -1,13 +1,15 @@
 "use client";
 /** The Windows 8.1 taskbar: Start button, pinned and running programs, notification area, clock and Show desktop. */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useOS, useTick } from "@/lib/os";
 import { monthName, dayName } from "@/lib/i18n";
 import { app as appDef, type DesktopAppId } from "@/lib/model";
 import { sound } from "@/lib/sound";
 import { wm, useWM, TASKBAR_H, type Win } from "@/lib/wm";
 import { AppIcon } from "../icons/AppIcon";
+import { ShellIcon } from "../icons/ShellIcons";
 import { Icon, WinLogo } from "../Icons";
+import { useVolume } from "../Quick";
 import { ContextMenu, type MenuItem } from "./ui";
 
 const PIN_KEY = "afu-metro:v2:pinned";
@@ -56,15 +58,8 @@ export function Taskbar({ onWinX, onNetwork }: { onWinX: () => void; onNetwork: 
   const [peek, setPeek] = useState<string | null>(null);
   const peekTimer = useRef(0);
   const now = new Date(useTick(1000));
-  const [vol, setVol] = useState(() => ({ v: sound.volume, m: sound.muted }));
-
-  useEffect(() => {
-    const f = () => setVol({ v: sound.volume, m: sound.muted });
-    sound.onVolume.add(f);
-    return () => {
-      sound.onVolume.delete(f);
-    };
-  }, []);
+  const { level, muted } = useVolume();
+  const vol = { v: level, m: muted };
 
   // Buttons: pinned programs first (in pin order), then other running programs in launch order.
   const groups = useMemo(() => {
@@ -198,7 +193,7 @@ export function Taskbar({ onWinX, onNetwork }: { onWinX: () => void; onNetwork: 
           title={t("start")}
           aria-label={t("start")}
         >
-          <WinLogo size={22} className="w8-start-logo" />
+          <WinLogo size={24} className="w8-start-logo" />
         </button>
         <div className="w8-tasks">
           {groups.map(({ id, wins: ws }) => {
@@ -227,7 +222,7 @@ export function Taskbar({ onWinX, onNetwork }: { onWinX: () => void; onNetwork: 
                   }}
                   title={ws.length ? undefined : t(appDef(id).title)}
                 >
-                  <AppIcon id={id} size={26} />
+                  <AppIcon id={id} size={32} />
                 </button>
                 {peek === id && ws.length > 0 && (
                   <div className="w8-peek" onPointerEnter={() => window.clearTimeout(peekTimer.current)}>
@@ -238,7 +233,7 @@ export function Taskbar({ onWinX, onNetwork }: { onWinX: () => void; onNetwork: 
                         onClick={() => (wm.focus(w.id), setPeek(null))}
                       >
                         <div className="w8-peek-head">
-                          <AppIcon id={id} size={16} />
+                          {w.icon ? <ShellIcon name={w.icon} size={16} /> : <AppIcon id={id} size={16} />}
                           <span>{w.title ?? t(appDef(id).title)}</span>
                           <button
                             className="w8-peek-close"
@@ -252,7 +247,7 @@ export function Taskbar({ onWinX, onNetwork }: { onWinX: () => void; onNetwork: 
                           </button>
                         </div>
                         <div className="w8-peek-thumb">
-                          <AppIcon id={id} size={40} />
+                          {w.icon ? <ShellIcon name={w.icon} size={48} /> : <AppIcon id={id} size={48} />}
                         </div>
                       </div>
                     ))}

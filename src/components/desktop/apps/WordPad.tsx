@@ -11,8 +11,21 @@ import { flushSync } from "react-dom";
 import { useOS } from "@/lib/os";
 import { fs, basename, dirname, extname, normalize, KNOWN, type FNode } from "@/lib/fs";
 import { wm } from "@/lib/wm";
+import { artPhoto, photoUrl } from "@/lib/photos";
 import { CoverArt } from "../../CoverArt";
-import { Ribbon, ContextMenu, Btn, useWindow, useWinKeys, useCloseGuard, type MenuItem, type RibbonTab } from "../ui";
+import { RibbonGlyph } from "./ribbonGlyphs";
+import {
+  Ribbon,
+  RibbonHelp,
+  QuickBar,
+  ContextMenu,
+  Btn,
+  useWindow,
+  useWinKeys,
+  useCloseGuard,
+  type MenuItem,
+  type RibbonTab,
+} from "../ui";
 import { fileDialog, msgBox, openDialog, type FileFilter } from "../dialogs";
 import { askSave, openFind, printHtml, sameText, searchText, type FindState, type FindTarget } from "./Notepad";
 import "./wordpad.css";
@@ -169,6 +182,8 @@ const plainText = (d: HTMLElement) =>
 function imageSrc(n: FNode): string | null {
   if (n.data) return n.data;
   if (!n.art) return null;
+  const file = artPhoto(n.art);
+  if (file) return photoUrl(file, true);
   const host = document.createElement("div");
   const root = createRoot(host);
   flushSync(() => root.render(<CoverArt {...n.art!} />));
@@ -575,7 +590,9 @@ const swatch = (c: string) => <i className="wp-swatch" style={{ background: c }}
 
 export default function WordPadApp() {
   const { id, win, focused, setTitle } = useWindow();
-  const { lang, openApp } = useOS();
+  const { lang } = useOS();
+  /** The ribbon is minimized to its tabs. */
+  const [slim, setSlim] = useState(false);
   const tr = lang === "tr";
   const L = (a: string, b: string) => (tr ? a : b);
   const untitled = L("Belge", "Document");
@@ -1418,23 +1435,42 @@ export default function WordPadApp() {
           if ((e.target as HTMLElement).closest("button")) e.preventDefault();
         }}
       >
+        <QuickBar
+          name="wordpad"
+          slim={slim}
+          onSlim={setSlim}
+          items={[
+            {
+              id: "save",
+              label: L("Kaydet", "Save"),
+              keys: "Ctrl+S",
+              icon: <RibbonGlyph name="save" />,
+              onClick: () => void save(),
+            },
+            {
+              id: "undo",
+              label: L("Geri al", "Undo"),
+              keys: "Ctrl+Z",
+              icon: <RibbonGlyph name="undo" />,
+              onClick: () => exec("undo"),
+            },
+            {
+              id: "redo",
+              label: L("Yinele", "Redo"),
+              keys: "Ctrl+Y",
+              icon: <RibbonGlyph name="redo" />,
+              onClick: () => exec("redo"),
+            },
+          ]}
+        />
         <Ribbon
           tabs={tabs}
           fileLabel={L("Dosya", "File")}
           fileMenu={fileMenu}
+          collapsed={slim}
+          onCollapse={setSlim}
           right={
-            <button
-              className="wp-help"
-              title={L("Yardım", "Help")}
-              onClick={() =>
-                openApp(
-                  "ie",
-                  `https://www.bing.com/search?q=${encodeURIComponent(tr ? "windows 8.1 wordpad yardım" : "get help with wordpad in windows 8.1")}`,
-                )
-              }
-            >
-              ?
-            </button>
+            <RibbonHelp query={{ tr: "windows 8.1 wordpad yardım", en: "get help with wordpad in windows 8.1" }} />
           }
         />
       </div>

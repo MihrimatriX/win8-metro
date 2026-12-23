@@ -4,12 +4,16 @@ import { OSProvider, useOS } from "@/lib/os";
 import { sound } from "@/lib/sound";
 import { WinLogo } from "./Icons";
 import { DesktopShell } from "./desktop/DesktopShell";
+import { useSlideShow } from "./desktop/Wallpaper";
 import { LockScreen, Login, Welcome } from "./Lock";
 import { StartScreen } from "./Start";
 import { AppHost, AppsView } from "./AppHost";
 import { Charms, Toasts } from "./Charms";
 import { Phone } from "./Phone";
 import { AlarmWatcher } from "./metro/Alarms";
+import { LaunchFx } from "./LaunchFx";
+import { Brightness } from "./Quick";
+import { MainHalf, SnappedHalf } from "./Split";
 
 export default function App() {
   return (
@@ -64,6 +68,7 @@ function Root() {
       {phase === "os" && (phone ? <Phone /> : <Desktop />)}
       {phase === "os" && <AlarmWatcher />}
       {phase === "power" && <PowerScreen />}
+      <Brightness />
     </div>
   );
 }
@@ -91,8 +96,8 @@ function Boot() {
   }, [skip, setPhase]);
   return (
     <div className="boot" onClick={() => setSkip(true)}>
-      <WinLogo size={110} className="boot-logo" />
-      <Ring size={44} className="boot-ring" />
+      <WinLogo size={150} className="boot-logo" />
+      <Ring size={48} className="boot-ring" />
     </div>
   );
 }
@@ -111,7 +116,8 @@ function PowerScreen() {
 /** Tablet / PC layout: Start, apps, charms and toasts. */
 function Desktop() {
   const os = useOS();
-  const { view, charm, setCharm, back, canBack, open, recent } = os;
+  const { view, charm, setCharm, startSearch, back, canBack, open, recent } = os;
+  useSlideShow();
 
   // Keyboard: Esc goes back (or closes charms); typing on Start opens Search, like the real thing.
   useEffect(() => {
@@ -134,14 +140,13 @@ function Desktop() {
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       if (view.kind === "start" && !charm && e.key.length === 1 && /\p{L}|\p{N}/u.test(e.key)) {
-        setCharm("search");
-        window.dispatchEvent(new CustomEvent("metro:search", { detail: e.key }));
+        startSearch(e.key);
         e.preventDefault();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, charm, setCharm, back, canBack, open, recent]);
+  }, [view, charm, setCharm, startSearch, back, canBack, open, recent]);
 
   const onDesktop = view.kind === "app" && view.app === "desktop";
   // The desktop stays mounted after the first visit so its windows survive trips to Start.
@@ -150,10 +155,20 @@ function Desktop() {
 
   return (
     <div className="desk" data-view={view.kind}>
-      {(deskMounted || onDesktop) && <DesktopShell active={onDesktop} />}
+      {(deskMounted || onDesktop) && (
+        <MainHalf>
+          <DesktopShell active={onDesktop} />
+        </MainHalf>
+      )}
       <StartScreen hidden={view.kind !== "start"} />
       {view.kind === "apps" && <AppsView />}
-      {view.kind === "app" && !onDesktop && <AppHost key={`${view.app}`} view={view} />}
+      {view.kind === "app" && !onDesktop && (
+        <MainHalf>
+          <AppHost key={view.app} view={view} />
+        </MainHalf>
+      )}
+      <SnappedHalf />
+      <LaunchFx />
       <Charms />
       <Toasts />
     </div>

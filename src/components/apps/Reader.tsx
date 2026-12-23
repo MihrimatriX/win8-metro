@@ -15,7 +15,7 @@ function NewsCard({ m, big }: { m: MediaItem; big?: boolean }) {
   return (
     <button className={`news-card ${big ? "big" : ""}`} onClick={() => openApp("reader", m.id)} data-nav>
       <span className="news-art">
-        <CoverArt seed={m.id} motif={m.motif} palette={m.palette} />
+        <CoverArt seed={m.id} motif={m.motif} palette={m.palette} small />
       </span>
       <span className="news-text">
         <strong>{pick(lang, m.title)}</strong>

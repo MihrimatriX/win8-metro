@@ -18,6 +18,8 @@ import {
   mediaError,
   mediaStore,
   mimeExt,
+  openCamera,
+  openMic,
   recorderMime,
   stopStream,
   useSessionMedia,
@@ -122,7 +124,7 @@ export function CameraApp() {
     const video: MediaTrackConstraints = deviceId
       ? { deviceId: { exact: deviceId } }
       : { width: { ideal: 1280 }, height: { ideal: 720 } };
-    md.getUserMedia({ video, audio: false })
+    openCamera(md, { video, audio: false })
       .then(async (s) => {
         if (cancelled) {
           stopStream(s);
@@ -244,7 +246,7 @@ export function CameraApp() {
     sound.tap();
     setRec({ start: Date.now(), recorder: null, mic: null });
     let mic: MediaStream | null = null;
-    if (withAudio) mic = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+    if (withAudio) mic = await openMic().catch(() => null);
     if (!arming.current) {
       // Stopped before it really started.
       stopStream(mic);
@@ -509,8 +511,8 @@ export function CameraApp() {
                   en: "We can't find your camera. Connect or turn on a webcam, then try again.",
                 })
               : L({
-                  tr: "Kamera erişimi engellendi. Tarayıcının adres çubuğundaki kamera simgesinden izin verin, ardından yeniden deneyin.",
-                  en: "Camera access is blocked. Allow it from the camera icon in the browser's address bar, then try again.",
+                  tr: "Kamera erişimi engellendi. Tarayıcının adres çubuğundan ve Bilgisayar ayarları → Gizlilik'ten izin verin, ardından yeniden deneyin.",
+                  en: "Camera access is blocked. Allow it from the browser's address bar and in PC settings → Privacy, then try again.",
                 })}
           </p>
           <button

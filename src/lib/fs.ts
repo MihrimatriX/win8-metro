@@ -6,6 +6,9 @@
 import { useSyncExternalStore } from "react";
 import type { L, Lang, Motif } from "./types";
 import { media, owner, projects } from "@/content/portfolio";
+import { album, type Album } from "@/content/albums";
+import { PHOTOS } from "@/content/photos";
+import { photoArt } from "./photos";
 
 export type FileKind =
   "dir" | "drive" | "txt" | "rtf" | "img" | "lnk" | "url" | "exe" | "html" | "audio" | "video" | "other";
@@ -128,6 +131,9 @@ const file = (name: string, extra: Partial<FNode> = {}): FNode => ({
   ...extra,
 });
 
+/** A believable size for a photo of a few megapixels; the same photo always gets the same one. */
+const photoSize = (id: string) => 1_100_000 + [...id].reduce((h, c) => (h * 131 + c.charCodeAt(0)) % 2_900_000, 7);
+
 function seed(lang: Lang): FNode {
   const tr = lang === "tr";
   const year = (y: number) => new Date(`${y}-06-01T12:00:00`).getTime();
@@ -177,19 +183,31 @@ function seed(lang: Lang): FNode {
   );
 
   const exe = (name: string, target: string, size: number) => file(name, { target, size, system: true });
-  const wallpapers = [
-    {
-      name: "img0.jpg",
-      art: {
-        seed: "wallpaper",
-        motif: "dunes" as Motif,
-        palette: ["#0b1a3a", "#1e4fa8", "#7dd3fc"] as [string, string, string],
-      },
-    },
-    ...projects
-      .slice(0, 5)
-      .map((p, i) => ({ name: `img${i + 1}.jpg`, art: { seed: p.id, motif: p.motif, palette: p.palette } })),
-  ];
+  const photo = (name: string, id: string, system = false) =>
+    file(name, { art: photoArt(id), size: photoSize(id), ...(system && { system }) });
+  // The folders and file names are the ones Windows 8 has: Theme1 is Earth, Theme2 is Flowers.
+  const themed = (id: Album["id"], from: number) =>
+    album(id).photos.map((ph, i) => photo(`img${from + i}.jpg`, ph, true));
+  const web = dir("Web", [
+    dir(
+      "Screen",
+      album("lock").photos.map((ph, i) => photo(`img10${i + 1}.jpg`, ph, true)),
+    ),
+    dir("Wallpaper", [
+      dir("Theme1", themed("earth", 1)),
+      dir("Theme2", themed("flowers", 7)),
+      dir("Windows", [
+        photo("img0.jpg", "wp-daisy", true),
+        ...projects.slice(0, 5).map((p, i) =>
+          file(`img${i + 1}.jpg`, {
+            art: { seed: p.id, motif: p.motif, palette: p.palette },
+            size: 1_048_576,
+            system: true,
+          }),
+        ),
+      ]),
+    ]),
+  ]);
 
   return dir("", [
     dir(
@@ -237,6 +255,10 @@ function seed(lang: Lang): FNode {
                 dir(
                   "Pictures",
                   [
+                    dir(
+                      "Türkiye",
+                      album("turkiye").photos.map((ph) => photo(`${PHOTOS[ph].name![lang]}.jpg`, ph)),
+                    ),
                     dir(
                       tr ? "Proje görselleri" : "Project art",
                       projects.map((p) =>
@@ -289,14 +311,7 @@ function seed(lang: Lang): FNode {
                 }),
               ]),
             ]),
-            dir("Web", [
-              dir("Wallpaper", [
-                dir(
-                  "Windows",
-                  wallpapers.map((w) => file(w.name, { art: w.art, size: 1_048_576, system: true })),
-                ),
-              ]),
-            ]),
+            web,
             exe("explorer.exe", "explorer", 2_390_528),
             exe("notepad.exe", "notepad", 219_136),
             file("win.ini", {
@@ -344,13 +359,52 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
+const child = (n: FNode | undefined, name: string) => n?.children?.find((c) => normalize(c.name) === normalize(name));
+const at = (n: FNode, path: string[]) => path.reduce<FNode | undefined>(child, n);
+/**
+ * Disks saved before the photographs arrived get the new picture folders once. Whatever the visitor made or changed
+ * stays: files are only added, and only the wallpapers that come with Windows are replaced.
+ */
+function addPhotos(disk: FNode, fresh: () => FNode) {
+  const windows = at(disk, ["C:", "Windows"]);
+  if (!windows || at(windows, ["Web", "Wallpaper", "Theme1"])) return false;
+  const now = fresh();
+  const merge = (to: FNode, from: FNode) => {
+    for (const c of from.children ?? []) {
+      const mine = child(to, c.name);
+      if (!mine) (to.children ??= []).push(c);
+      else if (c.children && mine.children) merge(mine, c);
+      else if (mine.system && mine.art) mine.art = c.art;
+    }
+  };
+  const web = child(windows, "Web");
+  const newWeb = at(now, ["C:", "Windows", "Web"])!;
+  if (web) merge(web, newWeb);
+  else (windows.children ??= []).push(newWeb);
+  const pictures = at(disk, ["C:", "Users", USER, "Pictures"]);
+  const album = at(now, ["C:", "Users", USER, "Pictures", "Türkiye"]);
+  if (pictures && album && !child(pictures, album.name)) (pictures.children ??= []).unshift(album);
+  return true;
+}
+
+function storedLang(): Lang | undefined {
+  try {
+    return JSON.parse(window.localStorage.getItem("afu-metro:v2:prefs") ?? "{}").lang;
+  } catch {
+    return undefined; // first visit
+  }
+}
+
 function ensure(): FNode {
   if (root) return root;
   if (typeof window !== "undefined") {
     try {
       for (const k of OLD_STORES) window.localStorage.removeItem(k);
       const raw = window.localStorage.getItem(STORE);
-      if (raw) root = JSON.parse(raw) as FNode;
+      if (raw) {
+        root = JSON.parse(raw) as FNode;
+        if (addPhotos(root, () => seed(storedLang() ?? "tr"))) persist();
+      }
     } catch {
       root = null;
     }
@@ -358,13 +412,7 @@ function ensure(): FNode {
   if (!root) {
     const lang: Lang =
       typeof navigator !== "undefined" && !navigator.language?.toLowerCase().startsWith("tr") ? "en" : "tr";
-    let stored: Lang | undefined;
-    try {
-      stored = JSON.parse(window.localStorage.getItem("afu-metro:v2:prefs") ?? "{}").lang;
-    } catch {
-      /* first visit */
-    }
-    root = seed(stored ?? lang);
+    root = seed(storedLang() ?? lang);
     if (typeof window !== "undefined") persist();
   }
   return root;

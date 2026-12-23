@@ -13,7 +13,7 @@ const TILES: [string, string, boolean?][] = [
   ["Müzik", "#e3008c"],
   ["Internet Explorer", "#1e8bcf", true],
   ["Projeler", "#008a00"],
-  ["Ayarlar", "#5b3bd1", true],
+  ["Ayarlar", "#4617b4", true],
 ];
 
 export function GET() {
@@ -25,7 +25,7 @@ export function GET() {
         display: "flex",
         flexDirection: "column",
         padding: "56px 80px",
-        background: "linear-gradient(135deg, #1b0f4a, #2d1a73)",
+        background: "linear-gradient(135deg, #1f0068, #2d1a73)",
         color: "#fff",
       }}
     >
@@ -33,7 +33,7 @@ export function GET() {
         <div style={{ fontSize: 72, fontWeight: 300 }}>Başlangıç</div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 32 }}>
           User
-          <div style={{ width: 52, height: 52, background: "#5b3bd1" }} />
+          <div style={{ width: 52, height: 52, background: "#4617b4" }} />
         </div>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, width: 1040, marginTop: 44 }}>

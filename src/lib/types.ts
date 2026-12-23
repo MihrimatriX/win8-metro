@@ -1,9 +1,24 @@
+import type { IconName } from "./model";
+
 export type Lang = "tr" | "en";
 /** A string in both languages. */
 export type L = Record<Lang, string>;
 
-/** Procedural cover art styles (see components/CoverArt.tsx). */
-export type Motif = "orbit" | "grid" | "waves" | "shards" | "rings" | "dunes" | "city" | "circuit";
+/** Procedural cover art styles (see src/components/CoverArt.tsx). */
+export type Motif =
+  | "orbit"
+  | "grid"
+  | "waves"
+  | "shards"
+  | "rings"
+  | "dunes"
+  | "city"
+  | "circuit"
+  // A photograph: the seed is its id in src/content/photos.ts.
+  | "photo"
+  // The Windows 8 daisy (a photograph) and lock screen (src/components/WinArt.tsx); they ignore the palette.
+  | "daisy"
+  | "skyline";
 
 export type LogoFont = "orbitron" | "bebas" | "righteous" | "playfair" | "space" | "sans";
 
@@ -35,6 +50,8 @@ export interface Project {
   palette: [string, string, string];
   motif: Motif;
   logo: Logo;
+  /** Its app logo: Store list, apps view, shortcuts. */
+  icon: IconName;
   description: L;
   /** "Activities" cards: the project's key features. */
   features: { title: L; body: L }[];

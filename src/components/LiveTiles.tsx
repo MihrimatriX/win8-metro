@@ -1,6 +1,7 @@
 "use client";
-/** Live tiles fed by lib/live.ts: Weather, News and Finance. They share the apps' cache, so a tile never fetches twice. */
+/** Live tiles fed by src/lib/live.ts: Weather, News and Finance. They share the apps' cache, so a tile never fetches twice. */
 import { useOS } from "@/lib/os";
+import { dayShort } from "@/lib/i18n";
 import {
   ago,
   lastRate,
@@ -22,7 +23,7 @@ import "./metro/live.css";
 
 const iconFace = (icon: "weather" | "news" | "sports" | "finance", size: TileSize) => (
   <div className="tile-icon">
-    <Icon name={icon} size={size === "small" ? 30 : size === "medium" ? 52 : 60} strokeWidth={1.4} />
+    <Icon name={icon} size={size === "small" ? 40 : 76} />
   </div>
 );
 const deg = (n: number) => `${Math.round(n)}°`;
@@ -64,7 +65,7 @@ export function WeatherTile({
     <ol className="lt-wx-days">
       {data.daily.slice(0, size === "large" ? 4 : 3).map((d) => (
         <li key={d.date}>
-          <strong>{new Date(`${d.date}T12:00:00`).toLocaleDateString(lang, { weekday: "short" })}</strong>
+          <strong>{dayShort(lang, new Date(`${d.date}T12:00:00`).getDay())}</strong>
           <WeatherGlyph sky={skyOf(d.code)} size={30} />
           <span>
             {deg(d.max)} <em>{deg(d.min)}</em>

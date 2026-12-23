@@ -2,9 +2,8 @@
 /** The file / folder Properties sheet (General tab). */
 import { fs, dirname, formatSize, formatStamp, typeLabel, useFS } from "@/lib/fs";
 import type { Lang } from "@/lib/types";
-import { ShellIcon } from "../icons/ShellIcons";
 import { openDialog } from "./dialogs";
-import { nodeIcon } from "./shell";
+import { FileIcon } from "./FileIcon";
 import { Btn } from "./ui";
 
 function Sheet({ path, lang, close }: { path: string; lang: Lang; close: () => void }) {
@@ -51,7 +50,7 @@ function Sheet({ path, lang, close }: { path: string; lang: Lang; close: () => v
       </div>
       <div className="w8-props-body">
         <div className="w8-props-name">
-          <ShellIcon name={nodeIcon(n, path)} size={32} />
+          <FileIcon node={n} path={path} size={32} />
           <input className="w8-input" readOnly value={fs.label(n, lang)} />
         </div>
         <hr />

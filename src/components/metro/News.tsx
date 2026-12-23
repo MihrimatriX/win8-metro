@@ -17,6 +17,10 @@ const S = {
     tr: "Şu an gösterilecek haber yok. Akış her saat yenileniyor; biraz sonra tekrar bak.",
     en: "No stories right now. The feed refreshes every hour; check back soon.",
   },
+  failed: {
+    tr: "Haberlere ulaşılamadı. İnternet bağlantını denetleyip yeniden dene.",
+    en: "Couldn't reach the news. Check your connection and try again.",
+  },
   updated: { tr: "Güncellendi", en: "Updated" },
   retry: { tr: "Yeniden dene", en: "Try again" },
 } satisfies Record<string, L>;
@@ -85,7 +89,7 @@ export function NewsApp() {
             title: data ? l(S.latest) : "",
             content: (
               <div className="nw-empty">
-                <p>{l(data ? S.empty : S.loading)}</p>
+                <p>{l(data ? S.empty : error ? S.failed : S.loading)}</p>
                 {(error || data) && (
                   <button className="btn" onClick={refresh}>
                     {l(S.retry)}

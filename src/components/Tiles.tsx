@@ -7,8 +7,15 @@ import { VISITOR_ACHIEVEMENTS, app, parseKey, type AppId, type IconName, type Ti
 import { TRACKS } from "@/lib/sound";
 import { media, projects } from "@/content/portfolio";
 import { inbox } from "@/content/mailbox";
+import { ALBUMS } from "@/content/albums";
+import { HABITS } from "@/content/habits";
+import { PHOTOS } from "@/content/photos";
+import { PIONEERS } from "@/content/people";
+import { SPOTS } from "@/content/places";
+import { RECIPES } from "@/content/recipes";
 import { CoverArt } from "./CoverArt";
 import { Icon } from "./Icons";
+import { Photo } from "./Photo";
 import { ShellIcon } from "./icons/ShellIcons";
 import { Wallpaper } from "./desktop/Wallpaper";
 import { FinanceTile, NewsTile, WeatherTile } from "./LiveTiles";
@@ -27,7 +34,7 @@ export function useTileMeta() {
     return {
       title: p?.title ?? ref.id,
       color: p?.palette[1] ?? "#333",
-      icon: "projects",
+      icon: p?.icon ?? "projects",
       view: { kind: "app", app: "projects", param: ref.id },
     };
   };
@@ -95,7 +102,7 @@ function Flip({ faces, index }: { faces: ReactNode[]; index: number }) {
 
 const IconFace = ({ icon, size }: { icon: IconName; size: TileSize }) => (
   <div className="tile-icon">
-    <Icon name={icon} size={size === "small" ? 30 : size === "medium" ? 52 : 60} strokeWidth={1.4} />
+    <Icon name={icon} size={size === "small" ? 40 : 76} />
   </div>
 );
 
@@ -109,7 +116,56 @@ const ShellFace = ({ id, size }: { id: AppId; size: TileSize }) => {
   );
 };
 
+type PhotoItem = { photo: string; title: string; note?: string };
+
+/** The Bing apps' tile: a photo with a headline, then the next one slides up. */
+function PhotoTile({ icon, size, live, items }: { icon: IconName; size: TileSize; live: boolean; items: PhotoItem[] }) {
+  // Start on a different item each day; only the first few take turns, so a tile loads a handful of pictures.
+  const [from] = useState(() => Math.floor(Date.now() / 86_400_000) % items.length);
+  const turn = [...items.slice(from), ...items.slice(0, from)].slice(0, 4);
+  if (!live || size === "small") return <IconFace icon={icon} size={size} />;
+  return (
+    <LivePeek
+      on={live}
+      seed={icon}
+      faces={turn.map((x) => (
+        <div className="tile-fill" key={x.photo}>
+          <Photo className="tile-art" id={x.photo} small />
+          <div className="tile-headline">
+            {x.title}
+            {x.note && size !== "medium" && <small className="lt-sub">{x.note}</small>}
+          </div>
+        </div>
+      ))}
+    />
+  );
+}
+
+/** People: a mosaic of faces that swaps one picture at a time. */
+function PeopleFace({ size, live }: { size: TileSize; live: boolean }) {
+  const cols = size === "wide" ? 4 : size === "large" ? 4 : 2;
+  const cells = size === "large" ? 16 : cols * 2;
+  const step = useCycle(PIONEERS.length * cells, live && size !== "small", "people");
+  if (!live || size === "small") return <IconFace icon="people" size={size} />;
+  return (
+    <div className="tile-faces" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+      {Array.from({ length: cells }, (_, k) => {
+        // Cell k has changed once for every full round of the mosaic, plus once if this round has reached it.
+        const turns = Math.floor(step / cells) + (step % cells > (k * 5) % cells ? 1 : 0);
+        const at = (k * 3 + turns * (cells > PIONEERS.length ? 5 : 4)) % (PIONEERS.length + 2);
+        const p = PIONEERS[at];
+        return (
+          <span key={`${k}-${turns}`} style={{ background: ["#d24726", "#b83a1c", "#e2603f"][(k + turns) % 3] }}>
+            {p ? <Photo id={`pp-${p.id}`} small /> : <Icon name="user" size={34} />}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TileFace({ tileKey, size, live }: { tileKey: string; size: TileSize; live: boolean }) {
+  const { lang } = useOS();
   const ref = parseKey(tileKey);
   if (ref.kind === "project") return <ProjectFace id={ref.id} size={size} live={live} />;
   if (app(ref.id).kind === "desktop" && app(ref.id).icon === "desktop") return <ShellFace id={ref.id} size={size} />;
@@ -145,6 +201,35 @@ export function TileFace({ tileKey, size, live }: { tileKey: string; size: TileS
       );
     case "finance":
       return <FinanceTile size={size} live={live} peek={(f) => <LivePeek faces={f} on={live} seed="finance" />} />;
+    case "travel":
+      return (
+        <PhotoTile
+          icon="travel"
+          size={size}
+          live={live}
+          items={SPOTS.map((s) => ({ photo: `tv-${s.id}`, title: s.name, note: pick(lang, s.region) }))}
+        />
+      );
+    case "food":
+      return (
+        <PhotoTile
+          icon="food"
+          size={size}
+          live={live}
+          items={RECIPES.map((r) => ({ photo: `fd-${r.id}`, title: pick(lang, r.name), note: pick(lang, r.note) }))}
+        />
+      );
+    case "health":
+      return (
+        <PhotoTile
+          icon="health"
+          size={size}
+          live={live}
+          items={HABITS.map((h) => ({ photo: h.photo, title: pick(lang, h.name) }))}
+        />
+      );
+    case "people":
+      return <PeopleFace size={size} live={live} />;
     default:
       return <IconFace icon={app(ref.id).icon} size={size} />;
   }
@@ -156,12 +241,12 @@ function ProjectFace({ id, size, live }: { id: string; size: TileSize; live: boo
   const i = useCycle(2, live && size !== "small", id);
   if (!p) return null;
   const art = (
-    <CoverArt className="tile-art" seed={p.id} motif={p.motif} palette={p.palette} animated={size === "large"} />
+    <CoverArt className="tile-art" seed={p.id} motif={p.motif} palette={p.palette} small={size !== "large"} />
   );
   if (size === "small")
     return (
       <div className="tile-fill" style={{ background: p.palette[1] }}>
-        <span className="tile-initials">{p.title.slice(0, 2)}</span>
+        <IconFace icon={p.icon} size={size} />
       </div>
     );
   return (
@@ -252,7 +337,7 @@ function AchievementsFace({ size, live }: { size: TileSize; live: boolean }) {
       index={last ? i : 0}
       faces={[
         <div className="tile-ach" key="a">
-          <Icon name="achievements" size={size === "medium" ? 44 : 52} strokeWidth={1.4} />
+          <Icon name="achievements" size={size === "medium" ? 60 : 72} />
           <span>
             {got.length}/{VISITOR_ACHIEVEMENTS.length} · {score}G
           </span>
@@ -283,7 +368,7 @@ function MusicFace({ size, live }: { size: TileSize; live: boolean }) {
   if (!tr || !live || size === "small") return <IconFace icon="music" size={size} />;
   return (
     <div className="tile-fill">
-      <CoverArt className="tile-art" seed={tr.id} motif="waves" palette={tr.palette} animated />
+      <Photo className="tile-art" id={`mu-${tr.id}`} small />
       <div className="tile-text tile-text-over">
         <div className="eq">
           <i />
@@ -310,9 +395,9 @@ function ProjectsFace({ size, live }: { size: TileSize; live: boolean }) {
   const p = projects[i];
   return (
     <div className="tile-store">
-      <Icon name="projects" size={52} strokeWidth={1.4} />
+      <Icon name="projects" size={72} />
       <div key={p.id} className="tile-store-card">
-        <CoverArt className="tile-store-art" seed={p.id} motif={p.motif} palette={p.palette} />
+        <CoverArt className="tile-store-art" seed={p.id} motif={p.motif} palette={p.palette} small />
         <span>{p.title}</span>
       </div>
     </div>
@@ -329,7 +414,7 @@ function ReaderFace({ size, live }: { size: TileSize; live: boolean }) {
       index={i}
       faces={items.map((m) => (
         <div className="tile-fill" key={m.id}>
-          <CoverArt className="tile-art" seed={m.id} motif={m.motif} palette={m.palette} />
+          <CoverArt className="tile-art" seed={m.id} motif={m.motif} palette={m.palette} small />
           <div className="tile-headline">{pick(lang, m.title)}</div>
         </div>
       ))}
@@ -338,18 +423,20 @@ function ReaderFace({ size, live }: { size: TileSize; live: boolean }) {
 }
 
 function PhotosFace({ size, live }: { size: TileSize; live: boolean }) {
-  const pool = [...projects, ...media];
+  const { lang } = useOS();
+  const pool = ALBUMS.flatMap((a) => (a.id === "lock" ? [] : a.photos.slice(0, 3)));
   const i = useCycle(pool.length, live && size !== "small", "photos");
   if (size === "small") return <IconFace icon="photos" size={size} />;
   return (
     <div className="tile-fill">
       {pool.map((it, k) =>
         k === i || k === (i + pool.length - 1) % pool.length ? (
-          <div key={it.id} className={`kenburns ${k === i ? "on" : ""}`}>
-            <CoverArt className="tile-art" seed={it.id} motif={it.motif} palette={it.palette} variant={1} />
+          <div key={it} className={`kenburns ${k === i ? "on" : ""}`}>
+            <Photo className="tile-art" id={it} small={size !== "large"} />
           </div>
         ) : null,
       )}
+      <div className="tile-headline tile-photo-name">{pick(lang, PHOTOS[pool[i]].name!)}</div>
     </div>
   );
 }

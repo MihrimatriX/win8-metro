@@ -5,7 +5,15 @@
  * Details columns, This PC with drive bars, the Recycle Bin, selection by click / Ctrl / Shift / rubber band /
  * keyboard, inline rename, drag and drop and the shell clipboard shared with the desktop.
  */
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useOS } from "@/lib/os";
 import {
   fs,
@@ -30,11 +38,25 @@ import { sound } from "@/lib/sound";
 import type { ShellIconName } from "@/lib/model";
 import { CoverArt } from "../../CoverArt";
 import { ShellIcon } from "../../icons/ShellIcons";
-import { Ribbon, ContextMenu, RenameBox, StatusBar, useWindow, useWinKeys, type MenuItem, type RibbonTab } from "../ui";
+import {
+  Ribbon,
+  ContextMenu,
+  NavArrow,
+  QuickBar,
+  RibbonHelp,
+  RenameBox,
+  StatusBar,
+  useWindow,
+  useWinKeys,
+  type MenuItem,
+  type RibbonTab,
+} from "../ui";
 import { msgBox } from "../dialogs";
 import { showProperties } from "../Properties";
 import { DND_TYPE, nodeIcon, readDrag, shellClipboard, useOpenPath } from "../shell";
+import { FileIcon } from "../FileIcon";
 import { confirmDelete, itemMenu, makeShortcut, newMenu } from "../fileMenu";
+import { RibbonGlyph } from "./ribbonGlyphs";
 import "./explorer.css";
 
 type Lang = "tr" | "en";
@@ -80,7 +102,15 @@ const stripExt = (s: string) => {
 };
 
 function loadPrefs(): Prefs {
-  const d: Prefs = { nav: true, navW: 190, pane: null, ext: false, hidden: false, views: {} };
+  const d: Prefs = {
+    nav: true,
+    navW: 190,
+    pane: null,
+    ext: false,
+    hidden: false,
+
+    views: {},
+  };
   try {
     return { ...d, ...JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}") };
   } catch {
@@ -133,7 +163,7 @@ function itemLabel(n: FNode, lang: Lang, ext: boolean) {
 
 function defaultLayout(loc: string): Layout {
   if (loc === PC) return "tiles";
-  return under(loc, KNOWN.pictures) || under(loc, KNOWN.videos) ? "large" : "details";
+  return [KNOWN.pictures, KNOWN.videos, "C:\\Windows\\Web"].some((d) => under(loc, d)) ? "large" : "details";
 }
 
 function driveFree(n: FNode) {
@@ -141,196 +171,7 @@ function driveFree(n: FNode) {
   return { total: C_TOTAL, free: C_TOTAL - C_BASE - fs.size(n) };
 }
 
-// ---------- ribbon glyphs ----------
-
-const page = "M3.5 1.5h6l3 3v10h-9z";
-const folder = "M1.5 3.5h5l1.5 1.5h6.5v9h-13z";
-const GLYPHS: Record<string, ReactNode> = {
-  copy: (
-    <>
-      <path d="M5.5 1.5h5l2.5 2.5v7.5h-7.5z" fill="#fff" stroke="#6d6d6d" />
-      <path d="M2.5 4.5h5l2.5 2.5v7.5h-7.5z" fill="#fff" stroke="#6d6d6d" />
-    </>
-  ),
-  paste: (
-    <>
-      <rect x="1.5" y="2.5" width="9" height="12" fill="#d7b77d" stroke="#8a6a3a" />
-      <rect x="4" y="1.5" width="4" height="2.5" fill="#e6e6e6" stroke="#777" />
-      <path d="M6.5 6.5h5l2 2v6h-7z" fill="#fff" stroke="#6d6d6d" />
-    </>
-  ),
-  cut: (
-    <>
-      <path d="M6 10.2 11.2 1.5M10 10.2 4.8 1.5" stroke="#555" strokeWidth="1.2" />
-      <circle cx="4.5" cy="12" r="2.2" fill="none" stroke="#2b6cb0" strokeWidth="1.3" />
-      <circle cx="11.5" cy="12" r="2.2" fill="none" stroke="#2b6cb0" strokeWidth="1.3" />
-    </>
-  ),
-  path: (
-    <>
-      <path d={page} fill="#fff" stroke="#6d6d6d" />
-      <path d="M5.5 7.5h5M5.5 10h5M5.5 12.5h3" stroke="#2b6cb0" />
-    </>
-  ),
-  lnk: (
-    <>
-      <path d={page} fill="#fff" stroke="#6d6d6d" />
-      <path d="M5.5 12 10 7.5M7.5 7.5H10V10" stroke="#2b6cb0" strokeWidth="1.3" fill="none" />
-    </>
-  ),
-  move: (
-    <>
-      <path d={folder} fill="#f8d775" stroke="#c9a23c" />
-      <path d="M4.5 10h6M8.5 8l2 2-2 2" stroke="#1565c0" strokeWidth="1.4" fill="none" />
-    </>
-  ),
-  copyto: (
-    <>
-      <path d={folder} fill="#f8d775" stroke="#c9a23c" />
-      <path d="M5.5 6.5h4l1.5 1.5v5h-5.5z" fill="#fff" stroke="#6d6d6d" />
-    </>
-  ),
-  del: <path d="M3 3l10 10M13 3 3 13" stroke="#d13438" strokeWidth="2.4" />,
-  rename: (
-    <>
-      <rect x="1.5" y="4.5" width="13" height="7" fill="#fff" stroke="#6d6d6d" />
-      <path d="M3.5 6.5v3M10.5 2.5v11M9 2.5h3M9 13.5h3" stroke="#1565c0" />
-    </>
-  ),
-  newfolder: (
-    <>
-      <path d={folder} fill="#f8d775" stroke="#c9a23c" />
-      <path d="M12.5 .5v5M10 3h5M10.7 1.2l3.6 3.6M14.3 1.2l-3.6 3.6" stroke="#e8a317" strokeWidth="1.1" />
-    </>
-  ),
-  newitem: (
-    <>
-      <path d={page} fill="#fff" stroke="#6d6d6d" />
-      <path d="M12.5 .5v5M10 3h5" stroke="#e8a317" strokeWidth="1.3" />
-    </>
-  ),
-  props: (
-    <>
-      <path d="M3.5 1.5h9v13h-9z" fill="#fff" stroke="#6d6d6d" />
-      <path d="M5.5 8.2 7.5 10.2 11 5.8" stroke="#d13438" strokeWidth="1.6" fill="none" />
-    </>
-  ),
-  open: (
-    <>
-      <path d={folder} fill="#e9b949" stroke="#c9a23c" />
-      <path d="M3 14.5l2-7h10.5l-2 7z" fill="#f8d775" stroke="#c9a23c" />
-    </>
-  ),
-  edit: <path d="M2.5 13.5l1-3.8 7.4-7.4 2.8 2.8-7.4 7.4z" fill="#f2c94c" stroke="#8a6a3a" />,
-  history: (
-    <>
-      <circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#6d6d6d" />
-      <path d="M8 4v4l3 2" stroke="#2b6cb0" strokeWidth="1.3" fill="none" />
-    </>
-  ),
-  selall: <rect x="2.5" y="2.5" width="11" height="11" fill="#cce8ff" stroke="#2b6cb0" strokeDasharray="2 1" />,
-  selnone: <rect x="2.5" y="2.5" width="11" height="11" fill="#fff" stroke="#6d6d6d" strokeDasharray="2 1" />,
-  invert: (
-    <>
-      <rect x="2.5" y="2.5" width="11" height="11" fill="#fff" stroke="#6d6d6d" strokeDasharray="2 1" />
-      <path d="M3 13 13 3v10z" fill="#cce8ff" />
-    </>
-  ),
-  nav: (
-    <>
-      <rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#6d6d6d" />
-      <rect x="2" y="3" width="4" height="10" fill="#9fc6ee" />
-    </>
-  ),
-  preview: (
-    <>
-      <rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#6d6d6d" />
-      <rect x="9" y="3" width="5" height="10" fill="#9fc6ee" />
-    </>
-  ),
-  dpane: (
-    <>
-      <rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#6d6d6d" />
-      <path d="M9.5 5h3.5M9.5 7.5h3.5M9.5 10h3.5" stroke="#2b6cb0" />
-    </>
-  ),
-  large: (
-    <path
-      d="M1.5 1.5h5.5v5.5h-5.5zM9 1.5h5.5v5.5H9zM1.5 9h5.5v5.5h-5.5zM9 9h5.5v5.5H9z"
-      fill="#9fc6ee"
-      stroke="#2b6cb0"
-    />
-  ),
-  medium: (
-    <path
-      d="M1.5 1.5h3v3h-3zM6.5 1.5h3v3h-3zM11.5 1.5h3v3h-3zM1.5 6.5h3v3h-3zM6.5 6.5h3v3h-3zM11.5 6.5h3v3h-3zM1.5 11.5h3v3h-3zM6.5 11.5h3v3h-3zM11.5 11.5h3v3h-3z"
-      fill="#9fc6ee"
-      stroke="#2b6cb0"
-    />
-  ),
-  small: <path d="M1 2h3v3H1zM1 6.5h3v3H1zM1 11h3v3H1zM9 2h3v3H9zM9 6.5h3v3H9zM9 11h3v3H9z" fill="#2b6cb0" />,
-  list: <path d="M1 2h3v2H1zM1 7h3v2H1zM1 12h3v2H1zM5 3h5M5 8h5M5 13h5" stroke="#2b6cb0" fill="#2b6cb0" />,
-  details: <path d="M1 2h2.5v2H1zM1 7h2.5v2H1zM1 12h2.5v2H1zM5 3h10M5 8h10M5 13h10" stroke="#2b6cb0" fill="#2b6cb0" />,
-  tiles: (
-    <path d="M1.5 2.5h4v4h-4zM1.5 9.5h4v4h-4zM7 3.5h7M7 5.5h5M7 10.5h7M7 12.5h5" stroke="#2b6cb0" fill="#9fc6ee" />
-  ),
-  sort: (
-    <path
-      d="M4.5 2v12M2 11.5 4.5 14 7 11.5M9 3.5h6M9 7.5h4.5M9 11.5h3"
-      stroke="#2b6cb0"
-      strokeWidth="1.2"
-      fill="none"
-    />
-  ),
-  restore: (
-    <>
-      <path d="M2.5 1.5h11v13h-11z" fill="#fff" stroke="#6d6d6d" />
-      <path d="M11 10.5a3.5 3.5 0 1 1-1-4.5M10.5 3.5v2.8H7.7" stroke="#1565c0" strokeWidth="1.4" fill="none" />
-    </>
-  ),
-  mail: (
-    <>
-      <rect x="1.5" y="3.5" width="13" height="9" fill="#fff" stroke="#6d6d6d" />
-      <path d="M1.5 3.5 8 9l6.5-5.5" stroke="#6d6d6d" fill="none" />
-    </>
-  ),
-  zip: (
-    <>
-      <path d={folder} fill="#f8d775" stroke="#c9a23c" />
-      <path d="M8 5v9" stroke="#555" strokeDasharray="1 1" strokeWidth="2" />
-    </>
-  ),
-  disc: (
-    <>
-      <circle cx="8" cy="8" r="6.5" fill="#e8e8e8" stroke="#888" />
-      <circle cx="8" cy="8" r="1.8" fill="#fff" stroke="#888" />
-    </>
-  ),
-  print: (
-    <>
-      <rect x="4.5" y="1.5" width="7" height="4" fill="#fff" stroke="#6d6d6d" />
-      <rect x="1.5" y="5.5" width="13" height="6" fill="#bbb" stroke="#6d6d6d" />
-      <rect x="4.5" y="9.5" width="7" height="5" fill="#fff" stroke="#6d6d6d" />
-    </>
-  ),
-  shield: <path d="M8 1.5 2.5 3.5v4c0 3.5 2.5 6 5.5 7 3-1 5.5-3.5 5.5-7v-4z" fill="#ffd34d" stroke="#2b6cb0" />,
-};
-const ic = (name: string, size = 16) => (
-  <svg width={size} height={size} viewBox="0 0 16 16">
-    {GLYPHS[name]}
-  </svg>
-);
-
-/** The little shortcut arrow over .lnk / .url icons. */
-function LnkArrow({ size }: { size: number }) {
-  const s = size >= 48 ? 14 : size >= 32 ? 11 : 9;
-  return (
-    <svg className="ex-lnk" viewBox="0 0 10 10" width={s} height={s}>
-      <rect width="10" height="10" fill="#fff" stroke="#999" strokeWidth="0.6" />
-      <path d="M2.5 7.5 7 3M4 3h3v3" fill="none" stroke="#1565c0" strokeWidth="1.3" />
-    </svg>
-  );
-}
+const ic = (name: ComponentProps<typeof RibbonGlyph>["name"], size = 16) => <RibbonGlyph name={name} size={size} />;
 
 export default function ExplorerApp() {
   const { id, win, focused, setTitle, close } = useWindow();
@@ -344,6 +185,8 @@ export default function ExplorerApp() {
   const [hist, setHist] = useState(() => ({ stack: [startLoc(win.arg)], i: 0 }));
   const [arg, setArg] = useState(win.arg);
   const [prefs, setPrefs] = useState(loadPrefs);
+  /** The ribbon is minimized to its tabs. */
+  const [slim, setSlim] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [lead, setLead] = useState<string | null>(null);
@@ -391,7 +234,8 @@ export default function ExplorerApp() {
   const viewKey = searching ? "::search" : lc(here);
   const layout = prefs.views[viewKey] ?? (searching ? "details" : defaultLayout(here));
 
-  useEffect(() => setTitle(title), [title, setTitle]);
+  const winIcon = locIcon(here);
+  useEffect(() => setTitle(title, winIcon), [title, winIcon, setTitle]);
   useEffect(() => {
     if (!here.startsWith("::")) rememberPlace(here);
   }, [here]);
@@ -1138,7 +982,7 @@ export default function ExplorerApp() {
             onClick: newFolder,
           },
           { label: tr ? "Yeni öğe" : "New item", icon: ic("newitem"), disabled: !writable, menu: newItem.sub },
-          { label: tr ? "Kolay erişim" : "Easy access", icon: ic("lnk"), disabled: true },
+          { label: tr ? "Kolay erişim" : "Easy access", icon: ic("easy"), disabled: true },
         ],
       },
       {
@@ -1259,22 +1103,24 @@ export default function ExplorerApp() {
         label: tr ? "Konum" : "Location",
         items: [
           { label: tr ? "Özellikler" : "Properties", icon: ic("props", 32), big: true, onClick: properties },
-          { label: tr ? "Aç" : "Open", icon: ic("open", 32), big: true, disabled: !hasSel, onClick: openSel },
+          { label: tr ? "Aç" : "Open", icon: ic("openfile", 32), big: true, disabled: !hasSel, onClick: openSel },
           { label: tr ? "Yeniden adlandır" : "Rename", icon: ic("rename", 32), big: true, disabled: true },
         ],
       },
       {
         label: tr ? "Ağ" : "Network",
         items: [
-          { label: tr ? "Medyaya eriş" : "Access media", icon: <ShellIcon name="devices" size={16} />, disabled: true },
+          { label: tr ? "Medyaya eriş" : "Access media", icon: ic("media", 32), big: true, disabled: true },
           {
             label: tr ? "Ağ sürücüsüne bağlan" : "Map network drive",
-            icon: <ShellIcon name="drive" size={16} />,
+            icon: ic("netdrive", 32),
+            big: true,
             disabled: true,
           },
           {
             label: tr ? "Ağ konumu ekle" : "Add a network location",
-            icon: <ShellIcon name="network" size={16} />,
+            icon: ic("netplace", 32),
+            big: true,
             disabled: true,
           },
         ],
@@ -1295,10 +1141,10 @@ export default function ExplorerApp() {
           },
           {
             label: tr ? "Sistem özellikleri" : "System properties",
-            icon: <ShellIcon name="thispc" size={16} />,
+            icon: ic("sysprops"),
             onClick: () => open({ kind: "app", app: "control", param: "system" }),
           },
-          { label: tr ? "Yönet" : "Manage", icon: ic("props"), disabled: true },
+          { label: tr ? "Yönet" : "Manage", icon: ic("manage"), disabled: true },
         ],
       },
     ],
@@ -1308,22 +1154,11 @@ export default function ExplorerApp() {
   // ---------- items ----------
   const size = layout === "large" ? 96 : layout === "medium" || layout === "tiles" ? 48 : 16;
   const iconEl = (r: Row, s: number) => {
-    const img = s >= 48 && r.n.kind === "img" && (r.n.art || r.n.data) ? r.n : null;
+    // Files in the Recycle Bin have moved: their path says nothing about the icon any more.
+    const path = r.n.kind === "drive" || !r.n.orig ? r.p : undefined;
     return (
       <span className="ex-icon" style={{ width: s, height: s }}>
-        {img ? (
-          <span className="ex-thumb">
-            {img.art ? (
-              <CoverArt seed={img.art.seed} motif={img.art.motif} palette={img.art.palette} variant={img.art.variant} />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={img.data} alt="" />
-            )}
-          </span>
-        ) : (
-          <ShellIcon name={r.n.kind === "drive" || !r.n.orig ? nodeIcon(r.n, r.p) : nodeIcon(r.n)} size={s} />
-        )}
-        {(r.n.kind === "lnk" || r.n.kind === "url") && <LnkArrow size={s} />}
+        <FileIcon node={r.n} path={path} size={s} />
       </span>
     );
   };
@@ -1408,7 +1243,7 @@ export default function ExplorerApp() {
     };
     if (layout === "details")
       return (
-        <div {...props} key={r.p} className={`${cls} ex-row`}>
+        <div key={r.p} {...props} className={`${cls} ex-row`}>
           {cols.map((c) => (
             <span key={c.key} className={`ex-cell ${c.right ? "r" : ""}`} style={{ width: colW[c.key] ?? c.w }}>
               {c.key === "name" ? (
@@ -1426,7 +1261,7 @@ export default function ExplorerApp() {
     if (layout === "tiles") {
       const d = r.n.kind === "drive" ? driveFree(r.n) : null;
       return (
-        <div {...props} key={r.p} className={`${cls} ex-tile`}>
+        <div key={r.p} {...props} className={`${cls} ex-tile`}>
           {iconEl(r, 48)}
           <span className="ex-tile-txt">
             {nameEl}
@@ -1452,7 +1287,7 @@ export default function ExplorerApp() {
       );
     }
     return (
-      <div {...props} key={r.p} className={`${cls} ex-ic`}>
+      <div key={r.p} {...props} className={`${cls} ex-ic`}>
         {iconEl(r, size)}
         {nameEl}
       </div>
@@ -1606,7 +1441,7 @@ export default function ExplorerApp() {
         return (
           <div className="ex-pane-img">
             {r.n.art ? (
-              <CoverArt seed={r.n.art.seed} motif={r.n.art.motif} palette={r.n.art.palette} variant={r.n.art.variant} />
+              <CoverArt {...r.n.art} small />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={r.n.data} alt="" />
@@ -1649,8 +1484,37 @@ export default function ExplorerApp() {
 
   return (
     <div className={`ex ${focused ? "" : "inactive"} ${inBin ? "ctx" : ""}`}>
+      <QuickBar
+        name="explorer"
+        slim={slim}
+        onSlim={setSlim}
+        items={[
+          {
+            id: "props",
+            label: tr ? "Özellikler" : "Properties",
+            keys: "Alt+Enter",
+            icon: ic("props"),
+            onClick: properties,
+          },
+          {
+            id: "folder",
+            label: tr ? "Yeni klasör" : "New folder",
+            keys: "Ctrl+Shift+N",
+            icon: ic("newfolder"),
+            disabled: !writable,
+            onClick: newFolder,
+          },
+        ]}
+      />
       <Ribbon
         tabs={tabs}
+        collapsed={slim}
+        onCollapse={setSlim}
+        right={
+          <RibbonHelp
+            query={{ tr: "windows 8.1 dosya gezgini yardım", en: "get help with file explorer in windows 8.1" }}
+          />
+        }
         fileLabel={tr ? "Dosya" : "File"}
         fileMenu={[
           { label: tr ? "Yeni pencere aç" : "Open new window", onClick: newWindow, shortcut: "Ctrl+N" },
@@ -1665,9 +1529,7 @@ export default function ExplorerApp() {
           onClick={back}
           title={tr ? "Geri (Alt + Sol Ok)" : "Back (Alt + Left Arrow)"}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16">
-            <path d="M14 8H3M7.5 3.5 3 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          <NavArrow dir="back" />
         </button>
         <button
           className="ex-nb"
@@ -1675,9 +1537,7 @@ export default function ExplorerApp() {
           onClick={fwd}
           title={tr ? "İleri (Alt + Sağ Ok)" : "Forward (Alt + Right Arrow)"}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16">
-            <path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          <NavArrow dir="forward" />
         </button>
         <button className="ex-recent" onClick={recentMenu} title={tr ? "Son konumlar" : "Recent locations"}>
           <svg width="7" height="4" viewBox="0 0 7 4">
@@ -1690,9 +1550,7 @@ export default function ExplorerApp() {
           onClick={up}
           title={tr ? "Yukarı (Alt + Yukarı Ok)" : "Up (Alt + Up Arrow)"}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16">
-            <path d="M8 14V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          <NavArrow dir="up" />
         </button>
         <div
           className={`ex-addr ${addr !== null ? "edit" : ""}`}

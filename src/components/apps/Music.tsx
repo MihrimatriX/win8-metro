@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useOS, useTick } from "@/lib/os";
 import { TRACKS, sound } from "@/lib/sound";
-import { CoverArt } from "../CoverArt";
+import { Photo, PhotoCredit } from "../Photo";
 import { Icon } from "../Icons";
 import { Hub } from "../AppHost";
 
@@ -54,10 +54,10 @@ export function MusicApp() {
 
   const hero = (
     <div className="music-now" style={{ background: cur.palette[0] }}>
-      <CoverArt className="music-bg" seed={cur.id} motif="waves" palette={cur.palette} animated={playing} />
+      <Photo className="music-bg" id={`mu-${cur.id}`} />
       <div className="music-now-inner">
         <div className="music-cover">
-          <CoverArt seed={cur.id} motif="rings" palette={cur.palette} animated={playing} />
+          <Photo id={`mu-${cur.id}`} />
         </div>
         <div className="music-meta">
           <small>{playing ? t("music.nowPlaying") : t("music.idle")}</small>
@@ -120,7 +120,7 @@ export function MusicApp() {
                   data-nav
                 >
                   <span className="track-art">
-                    <CoverArt seed={x.id} motif="rings" palette={x.palette} />
+                    <Photo id={`mu-${x.id}`} small />
                     <Icon name={track === x.id ? "pause" : "play"} size={18} />
                   </span>
                   <span className="track-text">
@@ -135,6 +135,7 @@ export function MusicApp() {
                 </button>
               ))}
               <p className="dim small">{t("music.note")}</p>
+              <PhotoCredit id={`mu-${cur.id}`} />
             </div>
           ),
         },

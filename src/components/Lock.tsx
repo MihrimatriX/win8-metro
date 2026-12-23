@@ -5,18 +5,29 @@ import { useOS, useTick, type User } from "@/lib/os";
 import { longDate, time } from "@/lib/i18n";
 import { COLORS } from "@/lib/model";
 import { media, owner, projects } from "@/content/portfolio";
+import { album } from "@/content/albums";
+import { hasPhoto, photoArt } from "@/lib/photos";
 import { CoverArt } from "./CoverArt";
 import { Icon } from "./Icons";
 import { Ring } from "./Shell";
 import { Wallpaper } from "./desktop/Wallpaper";
+
+/** The lock screen that comes with Windows 8, drawn in src/components/WinArt.tsx. */
+const SKYLINE = {
+  seed: "skyline",
+  motif: "skyline" as const,
+  palette: ["#0b6e86", "#2fa8a6", "#f58a1f"] as [string, string, string],
+};
+/** The pictures PC settings offers for the lock screen; Photos can set any other. */
+export const LOCK_PICTURES = ["skyline", ...album("lock").photos, "wp-daisy"];
 
 export function lockArt(id: string) {
   const p = projects.find((x) => x.id === id);
   if (p) return { seed: p.id, motif: p.motif, palette: p.palette };
   const m = media.find((x) => x.id === id);
   if (m) return { seed: m.id, motif: m.motif, palette: m.palette };
-  const f = projects[0];
-  return { seed: f.id, motif: f.motif, palette: f.palette };
+  if (id === "daisy") return photoArt("wp-daisy");
+  return hasPhoto(id) ? photoArt(id) : SKYLINE;
 }
 
 export function LockScreen() {
@@ -27,6 +38,7 @@ export function LockScreen() {
   const [state, setState] = useState<"idle" | "drag" | "leaving" | "bounce">("idle");
   const start = useRef<{ y: number; t: number } | null>(null);
   const moved = useRef(false);
+  const [hint, setHint] = useState(false);
   const art = lockArt(lockImage);
 
   const leave = (dragged: boolean) => {
@@ -75,8 +87,11 @@ export function LockScreen() {
       leave(true);
       return;
     }
+    // A click opens the lock screen; a tap only bounces it, as a hint to swipe.
+    if (!moved.current && e.type === "pointerup" && e.pointerType === "mouse") return leave(false);
     setDy(0);
     if (!moved.current) {
+      setHint(true);
       setState("bounce");
       window.setTimeout(() => setState("idle"), 650);
     } else setState("idle");
@@ -116,45 +131,61 @@ export function LockScreen() {
             </span>
           </div>
         </div>
-        <div className="lock-hint">
-          <Icon name="up" size={18} /> {phone ? t("lock.hint") : t("lock.hintMouse")}
-        </div>
+        {(hint || phone) && (
+          <div className="lock-hint">
+            <Icon name="up" size={18} /> {t("lock.hint")}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** The default Windows 8 account picture: a silhouette over a soft gradient in the accent color. */
-export function Avatar({ user, size = 190 }: { user: User; size?: number }) {
+/** The default Windows 8 account picture: a white silhouette on soft gray. */
+export function Avatar({ user, size = 200 }: { user: User; size?: number }) {
   return (
-    <div className={`avatar avatar-${user}`} style={{ width: size, height: size, fontSize: size * 0.3 }}>
-      <Icon name="user" size={size * 0.55} strokeWidth={1.2} />
+    <div className={`avatar avatar-${user}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+        <path
+          fill="#fff"
+          d="M50 20c10.5 0 17.5 7.6 17.5 18.6 0 7.4-3.3 14.3-8.3 18v3.200c0 2.7 1.5 4.5 4.5 5.600l14 5C84.6 73 88 77.5 88.6 84L90 100H10l1.4-16c.6-6.5 4-11 10.9-13.600l14-5c3-1.1 4.5-2.9 4.5-5.600v-3.200c-5-3.7-8.3-10.6-8.3-18C32.5 27.6 39.5 20 50 20z"
+        />
+      </svg>
     </div>
   );
 }
 
+type Account = { id: User; name: string; note: string };
+function useAccounts(): Account[] {
+  const { t } = useOS();
+  return [
+    { id: "owner", name: owner.name, note: t("login.owner") },
+    { id: "guest", name: t("login.guest"), note: t("login.guestNote") },
+  ];
+}
+
 export function Login() {
-  const os = useOS();
-  const { t, lang, setPref, signIn, power } = os;
+  const { t, lang, setPref, signIn, power, motion } = useOS();
   const [list, setList] = useState(false);
   const [chosen, setChosen] = useState<User>("owner");
   const [pw, setPw] = useState("");
-  const [menu, setMenu] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [menu, setMenu] = useState<null | "power" | "ease">(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!list) input.current?.focus({ preventScroll: true });
   }, [list, chosen]);
 
-  const users: { id: User; name: string; note: string }[] = [
-    { id: "owner", name: owner.name, note: t("login.owner") },
-    { id: "guest", name: t("login.guest"), note: t("login.guestNote") },
-  ];
+  const users = useAccounts();
   const u = users.find((x) => x.id === chosen)!;
+  const toggle = (m: "power" | "ease") => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMenu((x) => (x === m ? null : m));
+  };
 
   return (
-    <div className="login" onClick={() => setMenu(false)}>
-      <Pattern />
+    <div className="login" onClick={() => setMenu(null)}>
       {list ? (
         <div className="login-users">
           {users.map((x) => (
@@ -166,7 +197,7 @@ export function Login() {
                 setList(false);
               }}
             >
-              <Avatar user={x.id} size={120} />
+              <Avatar user={x.id} size={200} />
               <strong>{x.name}</strong>
               <small>{x.note}</small>
             </button>
@@ -180,46 +211,74 @@ export function Login() {
             signIn(chosen);
           }}
         >
-          <Avatar user={chosen} />
-          <h1>{u.name}</h1>
-          <p className="login-note">{u.note}</p>
-          <div className="login-pw">
-            <input
-              ref={input}
-              type="password"
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              placeholder={t("login.password")}
-              aria-label={t("login.password")}
-            />
-            <button type="submit" aria-label={t("login.signIn")}>
-              <Icon name="forward" size={20} />
-            </button>
-          </div>
-          <p className="login-hint">{t("login.passwordHint")}</p>
-        </form>
-      )}
-
-      <div className="login-bottom-left">
-        {!list && (
           <button
-            className="circle-btn"
+            type="button"
+            className="circle-btn login-back"
             onClick={() => setList(true)}
             aria-label={t("login.switch")}
             title={t("login.switch")}
           >
             <Icon name="back" size={22} />
           </button>
-        )}
-        <button className="lang-chip" onClick={() => setPref("lang", lang === "tr" ? "en" : "tr")}>
+          <Avatar user={chosen} />
+          <div className="login-who">
+            <h1>{u.name}</h1>
+            <p className="login-note">{u.note}</p>
+            <div className="login-pw">
+              <input
+                ref={input}
+                type={reveal ? "text" : "password"}
+                value={pw}
+                onChange={(e) => setPw(e.target.value)}
+                placeholder={t("login.password")}
+                aria-label={t("login.password")}
+                autoComplete="off"
+              />
+              {pw && (
+                <button
+                  type="button"
+                  className="login-eye"
+                  onPointerDown={() => setReveal(true)}
+                  onPointerUp={() => setReveal(false)}
+                  onPointerLeave={() => setReveal(false)}
+                  aria-label={t("login.reveal")}
+                >
+                  <Icon name="eye" size={18} />
+                </button>
+              )}
+              <button type="submit" aria-label={t("login.signIn")}>
+                <Icon name="forward" size={20} />
+              </button>
+            </div>
+            <p className="login-hint">{t("login.passwordHint")}</p>
+          </div>
+        </form>
+      )}
+
+      <div className="login-bottom-left">
+        <button className="icon-btn" onClick={toggle("ease")} aria-label={t("pc.ease")} title={t("pc.ease")}>
+          <Icon name="ease" size={34} />
+        </button>
+        <button
+          className="lang-chip"
+          onClick={() => setPref("lang", lang === "tr" ? "en" : "tr")}
+          title={t("settings.language")}
+        >
           {lang === "tr" ? "TUR" : "ENG"}
         </button>
+        {menu === "ease" && (
+          <div className="flyout">
+            <button onClick={() => setPref("motion", motion === "full" ? "reduced" : "full")}>
+              {t("settings.motion")}: {t(motion === "full" ? "on" : "off")}
+            </button>
+          </div>
+        )}
       </div>
-      <div className="login-bottom-right" onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn" onClick={() => setMenu((m) => !m)} aria-label={t("settings.power")}>
-          <Icon name="power" size={24} />
+      <div className="login-bottom-right">
+        <button className="icon-btn" onClick={toggle("power")} aria-label={t("settings.power")}>
+          <Icon name="power" size={34} />
         </button>
-        {menu && (
+        {menu === "power" && (
           <div className="flyout">
             <button onClick={() => power("sleep")}>{t("power.sleep")}</button>
             <button onClick={() => power("shutdown")}>{t("power.off")}</button>
@@ -234,7 +293,8 @@ export function Login() {
 const HI_STEPS = ["hi.1", "hi.2", "hi.3", "hi.4"] as const;
 
 export function Welcome() {
-  const { t, firstRun, setPhase, earn, color } = useOS();
+  const { t, firstRun, setPhase, earn, color, user } = useOS();
+  const account = useAccounts().find((a) => a.id === user)!;
   const [step, setStep] = useState(0);
   const steps = firstRun ? HI_STEPS : null;
 
@@ -262,16 +322,22 @@ export function Welcome() {
   if (!steps)
     return (
       <div className="welcome">
-        <Pattern />
-        <div className="welcome-row">
-          <Ring size={30} />
-          <span>{t("welcome")}</span>
+        <div className="login-one">
+          <Avatar user={user} />
+          <div className="login-who">
+            <h1>{account.name}</h1>
+            <p className="login-note">{account.note}</p>
+            <div className="welcome-row">
+              <Ring size={26} />
+              <span>{t("welcome")}</span>
+            </div>
+          </div>
         </div>
       </div>
     );
 
   // The first-run sequence slowly cycles through the Start colors, like the real setup screens.
-  const hue = COLORS[(color + step * 3) % COLORS.length];
+  const hue = COLORS[(color + step * 2) % COLORS.length];
   return (
     <div className="hi" style={{ background: hue.bg }} onClick={() => setPhase("os")}>
       <div key={step} className="hi-text">

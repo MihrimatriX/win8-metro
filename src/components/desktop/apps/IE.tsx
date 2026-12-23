@@ -489,7 +489,7 @@ function HomePage({ lang, go }: { lang: Lang; go: (u: string) => void }) {
           <div className="ie-home-grid">
             {rest.map((p) => (
               <button key={p.id} className="ie-home-card" disabled={!link(p)} onClick={() => go(link(p)!)}>
-                <CoverArt seed={p.id} motif={p.motif} palette={p.palette} />
+                <CoverArt seed={p.id} motif={p.motif} palette={p.palette} small />
                 <b>{p.title}</b>
                 <span>
                   {p.genre[lang]} · {p.year}

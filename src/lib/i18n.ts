@@ -5,7 +5,6 @@ const dict = {
   "boot.hint": { tr: "Açmak için tıkla ya da bir tuşa bas", en: "Click or press a key to power on" },
   "off.title": { tr: "Bilgisayar kapalı", en: "The PC is off" },
   "lock.hint": { tr: "Kilidi açmak için yukarı kaydır", en: "Swipe up to unlock" },
-  "lock.hintMouse": { tr: "Kilidi açmak için tıkla ve yukarı sürükle", en: "Click and drag up to unlock" },
   "login.password": { tr: "Parola", en: "Password" },
   "login.passwordHint": { tr: "Parola yok, okla giriş yap", en: "No password, sign in with the arrow" },
   "login.guest": { tr: "Misafir", en: "Guest" },
@@ -13,6 +12,7 @@ const dict = {
   "login.owner": { tr: "Yerel hesap", en: "Local account" },
   "login.switch": { tr: "Kullanıcı değiştir", en: "Switch user" },
   "login.signIn": { tr: "Oturum aç", en: "Sign in" },
+  "login.reveal": { tr: "Parolayı göster", en: "Show password" },
   welcome: { tr: "Hoş geldiniz", en: "Welcome" },
   "hi.1": { tr: "Merhaba", en: "Hi" },
   "hi.2": { tr: "Uygulamalarınızı hazırlıyoruz", en: "We're setting up your apps" },
@@ -77,6 +77,10 @@ const dict = {
   "app.soundrec": { tr: "Ses Kaydedici", en: "Sound Recorder" },
   "app.video": { tr: "Video", en: "Video" },
   "app.skydrive": { tr: "SkyDrive", en: "SkyDrive" },
+  "app.people": { tr: "Kişiler", en: "People" },
+  "app.food": { tr: "Yiyecek ve İçecek", en: "Food & Drink" },
+  "app.health": { tr: "Sağlık ve Fitness", en: "Health & Fitness" },
+  "app.help": { tr: "Yardım ve İpuçları", en: "Help + Tips" },
   "app.ie": { tr: "Internet Explorer", en: "Internet Explorer" },
   "app.explorer": { tr: "Dosya Gezgini", en: "File Explorer" },
   "app.notepad": { tr: "Not Defteri", en: "Notepad" },
@@ -130,12 +134,29 @@ const dict = {
     en: "Right edge for charms, left edge for the last app",
   },
   "devices.print": { tr: "Bu ekranı yazdır", en: "Print this screen" },
+  "snap.left": { tr: "Sola yerleştir", en: "Insert left" },
+  "snap.right": { tr: "Sağa yerleştir", en: "Insert right" },
+  "snap.divider": { tr: "Uygulamalar arasındaki bölücü", en: "Divider between apps" },
   "settings.title": { tr: "Ayarlar", en: "Settings" },
   "settings.personalize": { tr: "Kişiselleştir", en: "Personalize" },
   "settings.tiles": { tr: "Kutucuklar", en: "Tiles" },
   "settings.help": { tr: "Yardım", en: "Help" },
   "settings.language": { tr: "Dil", en: "Language" },
   "settings.sound": { tr: "Ses", en: "Sound" },
+  "settings.volume": { tr: "Ses düzeyi", en: "Volume" },
+  "settings.brightness": { tr: "Parlaklık", en: "Screen" },
+  "settings.notifications": { tr: "Bildirimler", en: "Notifications" },
+  "settings.keyboard": { tr: "Klavye", en: "Keyboard" },
+  "settings.network": { tr: "Ev ağı", en: "Home network" },
+  "settings.offline": { tr: "Kullanılamıyor", en: "Unavailable" },
+  "quiet.off": { tr: "Bildirimleri göster", en: "Show notifications" },
+  "quiet.1": { tr: "1 saat gizle", en: "Hide for 1 hour" },
+  "quiet.3": { tr: "3 saat gizle", en: "Hide for 3 hours" },
+  "quiet.8": { tr: "8 saat gizle", en: "Hide for 8 hours" },
+  "tiles.more": { tr: "Daha fazla kutucuk göster", en: "Show more tiles" },
+  "tiles.clear": { tr: "Kutucuklarımdaki kişisel bilgileri temizle", en: "Clear personal info from my tiles" },
+  "tiles.clearGo": { tr: "Temizle", en: "Clear" },
+  "tiles.cleared": { tr: "Kutucuklar temizlendi", en: "Tiles cleared" },
   "settings.motion": { tr: "Animasyonlar", en: "Animations" },
   "settings.power": { tr: "Güç", en: "Power" },
   "settings.pcSettings": { tr: "Bilgisayar ayarlarını değiştir", en: "Change PC settings" },
@@ -376,6 +397,12 @@ const DAYS: Record<Lang, string[]> = {
 
 export const monthName = (lang: Lang, m: number) => MONTHS[lang][m];
 export const dayName = (lang: Lang, d: number) => DAYS[lang][d];
+/** Three-letter day names. (The first three letters won't do: Cuma and Cumartesi, Pazar and Pazartesi share them.) */
+const DAYS_SHORT: Record<Lang, string[]> = {
+  tr: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+export const dayShort = (lang: Lang, d: number) => DAYS_SHORT[lang][d];
 export const time = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 export const longDate = (lang: Lang, d: Date) =>
   lang === "tr"
